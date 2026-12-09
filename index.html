@@ -102,6 +102,77 @@
       font-size: 0.92em;
       font-weight: 500;
     }
+    .notice-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* 업무 모드 컨트롤 바 */
+    .work-mode-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 4px 8px;
+      border-radius: 20px;
+    }
+    .btn-work-toggle {
+      background: #334155;
+      color: #ffffff;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-size: 0.8em;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s;
+    }
+    .btn-work-toggle:hover {
+      background: #1e293b;
+    }
+    .btn-work-toggle.unlocked {
+      background: #0ca678;
+    }
+    .btn-work-toggle.unlocked:hover {
+      background: #099268;
+    }
+    .work-filter-group {
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+    .work-filter-btn {
+      background: #ffffff;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.76em;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .work-filter-btn.active {
+      background: #0ca678;
+      color: #ffffff;
+      border-color: #0ca678;
+    }
+    .work-hide-done-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.76em;
+      color: #475569;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: 4px;
+      user-select: none;
+    }
 
     /* D-Day 태그 */
     .dday-wrapper {
@@ -342,6 +413,44 @@
     .sched-type-마감 .fc-event-main, .sched-type-마감 .fc-event-title { color: #e03131 !important; }
     .sched-type-학사 { background: #ebfbee !important; border-color: #b2f2bb !important; }
     .sched-type-학사 .fc-event-main, .sched-type-학사 .fc-event-title { color: #2b8a3e !important; }
+
+    /* 공문 업무 일정 카드 스타일 */
+    .calendar-wrapper.work-mode-active {
+      border: 2px solid #0ca678;
+      background: #f8fffc;
+    }
+    .work-calendar-banner {
+      display: none;
+      background: #e6fcf5;
+      border: 1px solid #63e6be;
+      color: #087f5b;
+      font-size: 0.86em;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .calendar-wrapper.work-mode-active .work-calendar-banner {
+      display: flex;
+    }
+    .work-event-card {
+      background: #e6fcf5 !important;
+      border: 1px solid #63e6be !important;
+      border-left: 4px solid #0ca678 !important;
+      padding: 4px 6px !important;
+      line-height: 1.32 !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    .work-event-card .fc-event-main,
+    .work-event-card .fc-event-title {
+      color: #087f5b !important;
+      font-weight: 700 !important;
+      white-space: normal !important;
+      word-break: keep-all !important;
+      overflow: visible !important;
+    }
 
     /* 3. 우측 사이드 패널 컨테이너 (인원현황 + 익명채팅 + 갤러리버튼) */
     .right-sidebar {
@@ -606,7 +715,7 @@
       gap: 14px;
       padding-right: 4px;
     }
-.gallery-card {
+    .gallery-card {
       background: #ffffff;
       border: 1px solid #dee2e6;
       border-radius: 10px;
@@ -628,7 +737,7 @@
       overflow: hidden;
       cursor: pointer;
       position: relative;
-      z-index: 1; /* 사진 영역은 기본 레이어로 */
+      z-index: 1;
     }
     .gallery-img-wrap img {
       width: 100%;
@@ -640,7 +749,6 @@
       transform: scale(1.05);
     }
 
-    /* ✕ 삭제 버튼을 맨 위 레이어로 확실하게 올림 */
     .btn-del-photo {
       position: absolute;
       top: 8px;
@@ -658,10 +766,9 @@
       font-size: 0.8em;
       font-weight: bold;
       opacity: 0;
-      z-index: 10 !important; /* ★ 사진보다 무조건 위에 오도록 설정 */
+      z-index: 10 !important;
       transition: opacity 0.15s, background 0.15s, transform 0.1s;
     }
-    /* 카드 전체 어디든 마우스가 올라가 있으면 버튼 보이기 */
     .gallery-card:hover .btn-del-photo {
       opacity: 1;
     }
@@ -669,6 +776,7 @@
       background: #e03131;
       transform: scale(1.1);
     }
+
     /* 이미지 원본 확대 뷰어 라이트박스 */
     .lightbox-overlay {
       display: none;
@@ -738,7 +846,7 @@
       background: white;
       padding: 22px;
       border-radius: 12px;
-      width: 320px;
+      width: 340px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.18);
       box-sizing: border-box;
     }
@@ -819,6 +927,48 @@
       font-weight: bold;
     }
 
+    /* 공문 상세 모달 전용 */
+    .work-meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .work-pill {
+      font-size: 0.78em;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .work-evidence-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #0ca678;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 0.84em;
+      color: #334155;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      word-break: keep-all;
+    }
+    .btn-toggle-done {
+      width: 100%;
+      padding: 10px;
+      background: #0ca678;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9em;
+    }
+    .btn-toggle-done.is-done {
+      background: #495057;
+    }
+
     @media (max-width: 1024px) {
       body { padding: 12px; }
       .app-layout { flex-direction: column; }
@@ -837,13 +987,32 @@
       <p>학생취업처, 대학일자리플러스센터, 창업지원센터, 학생상담센터, 보건실</p>
     </div>
 
-    <!-- 상단 알림 및 D-Day -->
+    <!-- 상단 알림 및 D-Day + 업무 모드 -->
     <div class="notice-bar">
       <div class="notice-left">
         <div class="notice-badge">📢 오늘의 주요 일정</div>
         <div class="notice-content" id="todayNoticeText">일정을 불러오는 중입니다...</div>
       </div>
-      <div class="dday-wrapper" id="ddayContainer"></div>
+
+      <div class="notice-right">
+        <div class="dday-wrapper" id="ddayContainer"></div>
+
+        <!-- 비밀번호 기반 공문 업무 모드 -->
+        <div class="work-mode-bar">
+          <button type="button" id="workModeToggleBtn" class="btn-work-toggle" onclick="handleWorkModeToggle()">
+            🔒 업무 모드
+          </button>
+          <div class="work-filter-group" id="workFilterGroup">
+            <button type="button" class="work-filter-btn active" data-drafter="ALL" onclick="setWorkDrafterFilter('ALL')">전체</button>
+            <button type="button" class="work-filter-btn" data-drafter="이종학" onclick="setWorkDrafterFilter('이종학')">이종학</button>
+            <button type="button" class="work-filter-btn" data-drafter="최혜원" onclick="setWorkDrafterFilter('최혜원')">최혜원</button>
+            <label class="work-hide-done-label">
+              <input type="checkbox" id="hideDoneCheckbox" onchange="toggleHideDoneWorkTasks(this.checked)">
+              완료숨김
+            </label>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="app-layout">
@@ -924,7 +1093,11 @@
       </div>
 
       <!-- 2. 가운데 메인 캘린더 -->
-      <div class="calendar-wrapper">
+      <div class="calendar-wrapper" id="calendarWrapper">
+        <div class="work-calendar-banner">
+          <span>📋 공문 마감 전용 달력 (부서 연차·일반 일정 숨김 중)</span>
+          <span id="workPendingCount" style="background:#0ca678; color:#fff; padding:2px 8px; border-radius:10px; font-size:0.88em;"></span>
+        </div>
         <div id="calendar"></div>
       </div>
 
@@ -1012,7 +1185,7 @@
           </div>
         </div>
 
-        <!-- 📷 갤러리 열기 버튼 (채팅창 바로 아래 배치) -->
+        <!-- 📷 갤러리 열기 버튼 -->
         <button type="button" class="btn-open-gallery" onclick="openGalleryModal()">
           <span>📷 부서 사진첩 열기</span>
           <span id="galleryCountBadge" style="background: rgba(255,255,255,0.25); padding: 2px 7px; border-radius: 10px; font-size: 0.85em;">0</span>
@@ -1023,6 +1196,35 @@
   </div> <!-- /.main-container -->
 
   <!-- ================= 모달 영역 ================= -->
+
+  <!-- 🔒 업무 모드 비밀번호 입력 모달 -->
+  <div class="modal-overlay" id="workAuthModal">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h4 style="color: #087f5b;">🔒 공문 업무 모드 잠금 해제</h4>
+      <p style="font-size: 0.84em; color: #495057; margin-top: -6px; margin-bottom: 12px;">
+        비밀번호를 입력하면 구글 시트의 공문 마감 일정이 표시됩니다.
+      </p>
+      <input type="password" id="workModePwInput" class="schedule-input" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') submitWorkModeAuth()">
+      <div style="display: flex; gap: 8px;">
+        <button type="button" class="btn-submit" style="background: #0ca678; flex: 1;" onclick="submitWorkModeAuth()">잠금 해제</button>
+        <button type="button" class="btn-close" style="margin-top: 0; flex: 1;" onclick="closeModal('workAuthModal')">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📋 공문 마감 일정 상세/완료/삭제 모달 -->
+  <div class="modal-overlay" id="workTaskModal">
+    <div class="modal-box" style="width: 380px;" onclick="event.stopPropagation()">
+      <h4 id="workTaskModalTitle" style="color: #087f5b; line-height: 1.35;">공문 일정 상세</h4>
+      <div class="work-meta-pills" id="workTaskMetaPills"></div>
+      <div class="work-evidence-box" id="workTaskEvidence"></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <button type="button" id="btnToggleWorkDone" class="btn-toggle-done" onclick="toggleWorkTaskDone()">✅ 완료 처리하기</button>
+        <button type="button" class="btn-delete" style="margin-top: 0;" onclick="deleteWorkTask()">🗑️ 이 공문 일정 삭제하기</button>
+        <button type="button" class="btn-close" style="margin-top: 0;" onclick="closeModal('workTaskModal')">닫기</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 📷 부서 갤러리 대형 모달 -->
   <div class="modal-overlay" id="galleryModal">
@@ -1138,9 +1340,8 @@
     }
     const db = firebase.database();
     const chatRef = db.ref('anonymous_chat');
-    const galleryRef = db.ref('department_gallery'); // 📷 갤러리용 DB 레퍼런스
+    const galleryRef = db.ref('department_gallery');
 
-    // [닉네임 관리]
     const animalNames = ['다람쥐', '토끼', '호랑이', '사자', '판다', '고양이', '강아지', '수달', '너구리', '곰', '여우'];
     function getStoredNickname() {
       let nick = localStorage.getItem('anon_nickname');
@@ -1205,7 +1406,6 @@
       };
     }
 
-    // [채팅 전송]
     function sendChatMessage() {
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
@@ -1224,7 +1424,6 @@
       input.value = '';
     }
 
-    // [채팅 리스너]
     function initChatListener() {
       const chatBox = document.getElementById('chatMessages');
       renderMyNickBadge();
@@ -1298,18 +1497,16 @@
     }
 
     // ==========================================
-    // 📷 [신규] 초경량 갤러리 로직 (Realtime DB 직결)
+    // 📷 초경량 갤러리 로직
     // ==========================================
     function openGalleryModal() {
       document.getElementById('galleryModal').style.display = 'flex';
     }
 
-// 이미지 파일 선택 시 브라우저 Canvas로 가로 최대 800px 압축 후 DB 업로드
     function handleImageUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
 
-      // 이미지 파일인지 체크
       if (!file.type.startsWith('image/')) {
         alert("이미지 파일만 등록할 수 있어!");
         e.target.value = '';
@@ -1317,7 +1514,6 @@
       }
 
       const grid = document.getElementById('galleryGrid');
-      // 업로드 진행 중임을 화면에 표시
       const loadingEl = document.createElement('div');
       loadingEl.id = 'galleryUploadingNotice';
       loadingEl.style.cssText = 'grid-column: 1/-1; text-align: center; color: #7950f2; font-weight: bold; padding: 20px;';
@@ -1334,7 +1530,7 @@
       reader.onload = function(event) {
         const img = new Image();
         img.onerror = function() {
-          alert("이미지 데이터를 변환하지 못했어. (지원하지 않는 형식이거나 파일이 손상되었을 수 있어)");
+          alert("이미지 데이터를 변환하지 못했어.");
           if (loadingEl) loadingEl.remove();
           e.target.value = '';
         };
@@ -1345,7 +1541,6 @@
             let width = img.width;
             let height = img.height;
 
-            // 가로 기준 최대 800px로 제한 (용량 극대화 절약)
             const MAX_WIDTH = 800;
             if (width > MAX_WIDTH) {
               height = Math.round((height * MAX_WIDTH) / width);
@@ -1358,7 +1553,6 @@
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, width, height);
 
-            // JPEG 품질 0.65로 압축 (50~100KB대로 확실하게 줄임)
             const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.65);
 
             const now = new Date();
@@ -1372,7 +1566,7 @@
               timestamp: firebase.database.ServerValue.TIMESTAMP
             }).then(() => {
               if (loadingEl) loadingEl.remove();
-              e.target.value = ''; // 초기화
+              e.target.value = '';
             }).catch(err => {
               alert("Firebase 저장 실패: " + err.message);
               if (loadingEl) loadingEl.remove();
@@ -1392,7 +1586,6 @@
       reader.readAsDataURL(file);
     }
 
-    // 실시간 갤러리 리스너
     function initGalleryListener() {
       galleryRef.on('value', snapshot => {
         const grid = document.getElementById('galleryGrid');
@@ -1414,7 +1607,6 @@
           items.push({ key: child.key, ...child.val() });
         });
 
-        // 최신 사진이 맨 앞에 오도록 역순 정렬
         items.reverse();
 
         if (badge) badge.innerText = items.length;
@@ -1452,7 +1644,6 @@
       }
     }
 
-    // 사진 원본 크게보기 (라이트박스)
     function openLightbox(src) {
       const overlay = document.getElementById('lightboxOverlay');
       const img = document.getElementById('lightboxImg');
@@ -1466,7 +1657,7 @@
     }
 
     // ==========================================
-    // 2. 기존 부서 캘린더 & Google Apps Script 로직
+    // 2. 기존 부서 캘린더 & 공문 업무 모드 로직
     // ==========================================
     const GAS_URL = "https://script.google.com/macros/s/AKfycbxgq0vmTmYHn3FQihVHCt_DYoEXOXHxsYIiEv68lpDekOpRswzYPpsFw1bbvxqfHroE0w/exec";
 
@@ -1521,9 +1712,265 @@
     let totalMembersCount = 20;
     let calendar = null;
 
+    // 공문 업무 모드 상태 변수
+    let workModePw = sessionStorage.getItem('work_mode_pw') || '';
+    let isAttemptingWorkAuth = false;
+    let workTasksData = [];
+    let workDrafterFilter = 'ALL';
+    let hideDoneWorkTasks = false;
+    let selectedWorkTask = null;
+
     function getTodayString() {
       const today = new Date();
       return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    }
+
+    // --- 업무 모드 컨트롤 함수 ---
+    function updateWorkModeUI(unlocked) {
+      const btn = document.getElementById('workModeToggleBtn');
+      const filterGroup = document.getElementById('workFilterGroup');
+      const wrapper = document.getElementById('calendarWrapper');
+      if (!btn || !filterGroup) return;
+
+      if (unlocked) {
+        btn.classList.add('unlocked');
+        btn.innerText = '🔓 잠그기';
+        filterGroup.style.display = 'flex';
+        if (wrapper) wrapper.classList.add('work-mode-active');
+        updateWorkPendingBadge();
+      } else {
+        btn.classList.remove('unlocked');
+        btn.innerText = '🔒 업무 모드';
+        filterGroup.style.display = 'none';
+        if (wrapper) wrapper.classList.remove('work-mode-active');
+      }
+    }
+
+    function updateWorkPendingBadge() {
+      const badge = document.getElementById('workPendingCount');
+      if (!badge) return;
+      const pending = workTasksData.filter(t => !t.done).length;
+      badge.innerText = `미완료 ${pending}건 / 전체 ${workTasksData.length}건`;
+    }
+
+    function buildNormalEventsFromCache() {
+      currentSchedulesMap = {};
+      const combinedEvents = [];
+
+      (rawSchedulesList || []).forEach(item => {
+        if (!currentSchedulesMap[item.date]) {
+          currentSchedulesMap[item.date] = [];
+        }
+
+        let cat = '행사';
+        let cleanContent = item.content;
+
+        if (item.content.startsWith('[회의]')) {
+          cat = '회의';
+          cleanContent = item.content.replace('[회의]', '').trim();
+        } else if (item.content.startsWith('[마감]')) {
+          cat = '마감';
+          cleanContent = item.content.replace('[마감]', '').trim();
+        } else if (item.content.startsWith('[학사]')) {
+          cat = '학사';
+          cleanContent = item.content.replace('[학사]', '').trim();
+        } else if (item.content.startsWith('[행사]')) {
+          cat = '행사';
+          cleanContent = item.content.replace('[행사]', '').trim();
+        }
+
+        const icon = schedCategoryMap[cat].icon;
+        const displayTitle = `${icon} ${cleanContent}`;
+        currentSchedulesMap[item.date].push(displayTitle);
+
+        combinedEvents.push({
+          title: displayTitle,
+          start: item.date,
+          allDay: true,
+          className: `schedule-event-card sched-type-${cat}`,
+          extendedProps: {
+            isSchedule: true,
+            date: item.date,
+            rawContent: item.content,
+            displayTitle: displayTitle,
+            category: cat,
+            order: 99
+          }
+        });
+      });
+
+      (allLeavesData || []).forEach(item => {
+        combinedEvents.push({
+          title: `[${item.type}] ${item.name}`,
+          start: item.date,
+          allDay: true,
+          backgroundColor: colorMap[item.type] || '#1c7ed6',
+          borderColor: colorMap[item.type] || '#1c7ed6',
+          textColor: '#ffffff',
+          extendedProps: {
+            isSchedule: false,
+            name: item.name,
+            type: item.type,
+            date: item.date,
+            order: 1
+          }
+        });
+      });
+
+      return combinedEvents;
+    }
+
+    function handleWorkModeToggle() {
+      if (workModePw) {
+        // 잠금 상태로 전환하면서 메모리에 있는 기존 연차·주요 일정을 즉시 복원
+        workModePw = '';
+        workTasksData = [];
+        sessionStorage.removeItem('work_mode_pw');
+        updateWorkModeUI(false);
+
+        if (calendar) {
+          calendar.removeAllEvents();
+          buildNormalEventsFromCache().forEach(evObj => calendar.addEvent(evObj));
+          renderScheduleBadges();
+          applyHolidayColors();
+          setTimeout(applyCurrentFilterUI, 50);
+        }
+      } else {
+        const modal = document.getElementById('workAuthModal');
+        const input = document.getElementById('workModePwInput');
+        input.value = '';
+        modal.style.display = 'flex';
+        setTimeout(() => input.focus(), 50);
+      }
+    }
+
+    function submitWorkModeAuth() {
+      const input = document.getElementById('workModePwInput');
+      const pw = input.value.trim();
+      if (!pw) return;
+
+      workModePw = pw;
+      isAttemptingWorkAuth = true;
+      closeModal('workAuthModal');
+      if (calendar) calendar.refetchEvents();
+    }
+
+    function setWorkDrafterFilter(drafter) {
+      workDrafterFilter = drafter;
+      document.querySelectorAll('.work-filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-drafter') === drafter);
+      });
+      refreshWorkEventsOnCalendar();
+    }
+
+    function toggleHideDoneWorkTasks(checked) {
+      hideDoneWorkTasks = checked;
+      refreshWorkEventsOnCalendar();
+    }
+
+    function buildWorkTaskEvents() {
+      if (!workModePw || !workTasksData.length) return [];
+
+      return workTasksData
+        .filter(t => {
+          if (workDrafterFilter !== 'ALL' && t.drafter !== workDrafterFilter) return false;
+          if (hideDoneWorkTasks && t.done) return false;
+          return true;
+        })
+        .map(t => {
+          const statusIcon = t.done ? '✅' : '📋';
+          const timeStr = t.deadline_time ? ` ${t.deadline_time}` : '';
+          const isUrgent = !t.done && (t.tag === '회신' || t.tag === '취합');
+          const classes = ['work-event-card'];
+          if (t.done) classes.push('work-done');
+          else if (isUrgent) classes.push('work-urgent');
+
+          return {
+            title: `${statusIcon} [${t.tag}] ${t.title_summary} (${t.drafter})`,
+            start: t.deadline_date,
+            allDay: true,
+            className: classes.join(' '),
+            extendedProps: {
+              isWorkTask: true,
+              task: t,
+              timeStr: timeStr,
+              order: 50
+            }
+          };
+        });
+    }
+
+    function refreshWorkEventsOnCalendar() {
+      if (!calendar) return;
+      calendar.getEvents().forEach(ev => {
+        if (ev.extendedProps && ev.extendedProps.isWorkTask) {
+          ev.remove();
+        }
+      });
+      buildWorkTaskEvents().forEach(evObj => calendar.addEvent(evObj));
+      updateWorkPendingBadge();
+    }
+
+    function openWorkTaskModal(task) {
+      selectedWorkTask = task;
+      document.getElementById('workTaskModalTitle').innerText = task.title_summary;
+
+      const timeDisplay = task.deadline_time ? ` ${task.deadline_time}` : '';
+      const pillsHtml = `
+        <span class="work-pill">📄 ${task.doc_id}</span>
+        <span class="work-pill">👤 담당: ${task.drafter}</span>
+        <span class="work-pill">🏷️ ${task.tag}</span>
+        <span class="work-pill">⏰ 기한: ${task.deadline_date}${timeDisplay}</span>
+        ${task.sender ? `<span class="work-pill">🏢 ${task.sender}</span>` : ''}
+      `;
+      document.getElementById('workTaskMetaPills').innerHTML = pillsHtml;
+
+      const evBox = document.getElementById('workTaskEvidence');
+      evBox.innerText = task.evidence ? `근거: "${task.evidence}"` : '추출된 근거 문장이 없습니다.';
+
+      const doneBtn = document.getElementById('btnToggleWorkDone');
+      if (task.done) {
+        doneBtn.innerText = '↩️ 미완료 상태로 되돌리기';
+        doneBtn.classList.add('is-done');
+      } else {
+        doneBtn.innerText = '✅ 완료 처리하기';
+        doneBtn.classList.remove('is-done');
+      }
+
+      document.getElementById('workTaskModal').style.display = 'flex';
+    }
+
+    function toggleWorkTaskDone() {
+      if (!selectedWorkTask || !workModePw) return;
+      selectedWorkTask.done = !selectedWorkTask.done;
+
+      const payload = {
+        action: 'toggle_work_task',
+        pw: workModePw,
+        doc_id: selectedWorkTask.doc_id
+      };
+
+      closeModal('workTaskModal');
+      refreshWorkEventsOnCalendar();
+      sendGAS(payload);
+    }
+
+    function deleteWorkTask() {
+      if (!selectedWorkTask || !workModePw) return;
+      if (!confirm(`[${selectedWorkTask.doc_id}] 공문 일정을 시트에서 삭제할까?`)) return;
+
+      const targetId = selectedWorkTask.doc_id;
+      workTasksData = workTasksData.filter(t => t.doc_id !== targetId);
+
+      const payload = {
+        action: 'delete_work_task',
+        pw: workModePw,
+        doc_id: targetId
+      };
+
+      closeModal('workTaskModal');
+      refreshWorkEventsOnCalendar();
+      sendGAS(payload);
     }
 
     function selectCategory(cat) {
@@ -1677,7 +2124,7 @@
       const events = calendar.getEvents();
       events.forEach(ev => {
         const props = ev.extendedProps;
-        if (props.isSchedule) return;
+        if (props.isSchedule || props.isWorkTask) return;
 
         let isMatch = true;
         if (activeFilter) {
@@ -1690,7 +2137,7 @@
 
         const eventEls = document.querySelectorAll(`.fc-event`);
         eventEls.forEach(el => {
-          if (el.innerText.includes(props.name)) {
+          if (el.innerText.includes(props.name) && !el.classList.contains('work-event-card')) {
             if (!activeFilter) {
               el.classList.remove('dimmed-event', 'highlight-event');
             } else if (isMatch) {
@@ -1706,16 +2153,14 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-      // 1. Firebase 실시간 채팅 & 갤러리 리스너 시작
       try {
         setupNicknameControls();
         initChatListener();
-        initGalleryListener(); // 📷 갤러리 리스너 연동
+        initGalleryListener();
       } catch (e) {
         console.error("Firebase 초기화 에러:", e);
       }
 
-      // 2. 부서 캘린더 시작
       const containerEl = document.getElementById('external-events');
       const calendarEl = document.getElementById('calendar');
 
@@ -1782,6 +2227,7 @@
 
         dateClick: function(info) {
           updateStatusPanel(info.dateStr);
+          if (workModePw) return; // 전용 달력 모드에서는 일반 일정 등록창 차단
 
           selectedDateForSchedule = info.dateStr;
           selectCategory('행사');
@@ -1802,8 +2248,9 @@
         },
 
         eventDidMount: function(info) {
-          if (!info.event.extendedProps.isSchedule && activeFilter) {
-            const name = info.event.extendedProps.name;
+          const props = info.event.extendedProps;
+          if (!props.isSchedule && !props.isWorkTask && activeFilter) {
+            const name = props.name;
             let isMatch = false;
             if (activeFilter.type === 'person') isMatch = (name === activeFilter.value);
             if (activeFilter.type === 'team') isMatch = (memberTeamMap[name] === activeFilter.value);
@@ -1816,8 +2263,12 @@
           }
         },
 
-        events: function(fetchInfo, successCallback, failureCallback) {
-          fetch(GAS_URL)
+      events: function(fetchInfo, successCallback, failureCallback) {
+          const fetchUrl = workModePw
+            ? `${GAS_URL}?pw=${encodeURIComponent(workModePw)}`
+            : GAS_URL;
+
+          fetch(fetchUrl)
             .then(res => res.json())
             .then(data => {
               currentSchedulesMap = {};
@@ -1825,6 +2276,29 @@
               const todayStr = getTodayString();
               let todayNotices = [];
               let combinedEvents = [];
+
+              // 업무 모드 인증 결과 처리
+              let isWorkUnlocked = false;
+              if (workModePw) {
+                if (data.work_auth) {
+                  isWorkUnlocked = true;
+                  sessionStorage.setItem('work_mode_pw', workModePw);
+                  workTasksData = data.work_tasks || [];
+                  updateWorkModeUI(true);
+                  combinedEvents.push(...buildWorkTaskEvents());
+                } else {
+                  workModePw = '';
+                  workTasksData = [];
+                  sessionStorage.removeItem('work_mode_pw');
+                  updateWorkModeUI(false);
+                  if (isAttemptingWorkAuth) {
+                    alert("비밀번호가 일치하지 않아.");
+                  }
+                }
+                isAttemptingWorkAuth = false;
+              } else {
+                updateWorkModeUI(false);
+              }
 
               if (data.schedules) {
                 data.schedules.forEach(item => {
@@ -1858,20 +2332,23 @@
                     todayNotices.push(displayTitle);
                   }
 
-                  combinedEvents.push({
-                    title: displayTitle,
-                    start: item.date,
-                    allDay: true,
-                    className: `schedule-event-card sched-type-${cat}`,
-                    extendedProps: {
-                      isSchedule: true,
-                      date: item.date,
-                      rawContent: item.content,
-                      displayTitle: displayTitle,
-                      category: cat,
-                      order: 99
-                    }
-                  });
+                  // 업무 모드가 아닐 때만 일반 주요 일정 추가
+                  if (!isWorkUnlocked) {
+                    combinedEvents.push({
+                      title: displayTitle,
+                      start: item.date,
+                      allDay: true,
+                      className: `schedule-event-card sched-type-${cat}`,
+                      extendedProps: {
+                        isSchedule: true,
+                        date: item.date,
+                        rawContent: item.content,
+                        displayTitle: displayTitle,
+                        category: cat,
+                        order: 99
+                      }
+                    });
+                  }
                 });
               }
 
@@ -1889,23 +2366,26 @@
               allLeavesData = data.leaves || [];
               updateStatusPanel(currentSelectedDate);
 
-              const leaveEvents = allLeavesData.map(item => ({
-                title: `[${item.type}] ${item.name}`,
-                start: item.date,
-                allDay: true,
-                backgroundColor: colorMap[item.type] || '#1c7ed6',
-                borderColor: colorMap[item.type] || '#1c7ed6',
-                textColor: '#ffffff',
-                extendedProps: {
-                  isSchedule: false,
-                  name: item.name,
-                  type: item.type,
-                  date: item.date,
-                  order: 1
-                }
-              }));
+              // 업무 모드가 아닐 때만 연차 일정 추가
+              if (!isWorkUnlocked) {
+                const leaveEvents = allLeavesData.map(item => ({
+                  title: `[${item.type}] ${item.name}`,
+                  start: item.date,
+                  allDay: true,
+                  backgroundColor: colorMap[item.type] || '#1c7ed6',
+                  borderColor: colorMap[item.type] || '#1c7ed6',
+                  textColor: '#ffffff',
+                  extendedProps: {
+                    isSchedule: false,
+                    name: item.name,
+                    type: item.type,
+                    date: item.date,
+                    order: 1
+                  }
+                }));
+                combinedEvents.push(...leaveEvents);
+              }
 
-              combinedEvents.push(...leaveEvents);
               successCallback(combinedEvents);
 
               setTimeout(applyCurrentFilterUI, 50);
@@ -1915,7 +2395,6 @@
               successCallback([]);
             });
         },
-
         drop: function(info) {
           const memberName = info.draggedEl.getAttribute('data-name');
           const targetDate = info.dateStr;
@@ -1931,6 +2410,11 @@
 
         eventClick: function(info) {
           const props = info.event.extendedProps;
+
+          if (props.isWorkTask) {
+            openWorkTaskModal(props.task);
+            return;
+          }
 
           if (props.isSchedule) {
             selectedScheduleToDelete = { 
@@ -1995,6 +2479,7 @@
 
     function renderScheduleBadges() {
       document.querySelectorAll('.day-pin-badge').forEach(el => el.remove());
+      if (workModePw) return; // 전용 달력 모드에서는 일반 일정 핀 배지 숨김
 
       Object.keys(currentSchedulesMap).forEach(dateStr => {
         const list = currentSchedulesMap[dateStr];
@@ -2104,8 +2589,6 @@
       }
 
       const rawContent = `[${selectedCategory}] ${text}`;
-      const icon = schedCategoryMap[selectedCategory].icon;
-      const displayTitle = `${icon} ${text}`;
 
       const payload = {
         action: 'create_schedule',
@@ -2177,6 +2660,7 @@
       if (modalId === 'editModal') selectedEventInfo = null;
       if (modalId === 'scheduleModal') selectedDateForSchedule = null;
       if (modalId === 'scheduleDeleteModal') selectedScheduleToDelete = null;
+      if (modalId === 'workTaskModal') selectedWorkTask = null;
     }
   </script>
 </body>
