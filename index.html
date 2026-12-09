@@ -1915,7 +1915,8 @@
     function refreshWorkEventsOnCalendar() {
       if (!calendar) return;
       calendar.getEvents().forEach(ev => {
-        if (ev.extendedProps && ev.extendedProps.isWorkTask) {
+        const isWork = ev.extendedProps && ev.extendedProps.isWorkTask;
+        if (isWork || workModePw) {
           ev.remove();
         }
       });
@@ -2275,14 +2276,16 @@
           }
         },
 
-      events: function(fetchInfo, successCallback, failureCallback) {
-          const fetchUrl = workModePw
-            ? `${GAS_URL}?pw=${encodeURIComponent(workModePw)}`
+        events: function(fetchInfo, successCallback, failureCallback) {
+          const reqPw = workModePw;
+          const fetchUrl = reqPw
+            ? `${GAS_URL}?pw=${encodeURIComponent(reqPw)}`
             : GAS_URL;
 
           fetch(fetchUrl)
             .then(res => res.json())
             .then(data => {
+              if (reqPw !== workModePw) return;
               currentSchedulesMap = {};
               rawSchedulesList = data.schedules || [];
               const todayStr = getTodayString();
@@ -2396,6 +2399,21 @@
                   }
                 }));
                 combinedEvents.push(...leaveEvents);
+              }
+
+              if (isWorkUnlocked) {
+                combinedEvents = combinedEvents.filter(
+                  ev => ev.extendedProps && ev.extendedProps.isWorkTask
+                );
+                if (calendar) {
+                  calendar.getEvents().forEach(ev => ev.remove());
+                }
+              } else if (calendar) {
+                calendar.getEvents().forEach(ev => {
+                  if (ev.extendedProps && ev.extendedProps.isWorkTask) {
+                    ev.remove();
+                  }
+                });
               }
 
               successCallback(combinedEvents);
