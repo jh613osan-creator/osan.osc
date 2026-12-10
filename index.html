@@ -2383,21 +2383,46 @@
 
               // 업무 모드가 아닐 때만 연차 일정 추가
               if (!isWorkUnlocked) {
-                const leaveEvents = allLeavesData.map(item => ({
-                  title: `[${item.type}] ${item.name}`,
-                  start: item.date,
-                  allDay: true,
-                  backgroundColor: colorMap[item.type] || '#1c7ed6',
-                  borderColor: colorMap[item.type] || '#1c7ed6',
-                  textColor: '#ffffff',
-                  extendedProps: {
-                    isSchedule: false,
-                    name: item.name,
-                    type: item.type,
-                    date: item.date,
-                    order: 1
+                const leaveOrderMap = {
+                  '연차': 1,
+                  '오전반차': 2,
+                  '오후반차': 3,
+                  '외출/조퇴': 4,
+                  '외출조퇴': 4,
+                  '출장': 5
+                };
+
+                // 좌측 부서원 목록(data-name)의 화면 순서를 읽어 순번 매핑
+                const memberOrderMap = {};
+                document.querySelectorAll('[data-name]').forEach((el, idx) => {
+                  const name = (el.getAttribute('data-name') || '').trim();
+                  if (name && !(name in memberOrderMap)) {
+                    memberOrderMap[name] = idx;
                   }
-                }));
+                });
+
+                const leaveEvents = allLeavesData.map(item => {
+                  const typeOrder = leaveOrderMap[item.type] || 9;
+                  const memberOrder = (item.name in memberOrderMap)
+                    ? memberOrderMap[item.name] * 0.01
+                    : 0.99;
+
+                  return {
+                    title: `[${item.type}] ${item.name}`,
+                    start: item.date,
+                    allDay: true,
+                    backgroundColor: colorMap[item.type] || '#1c7ed6',
+                    borderColor: colorMap[item.type] || '#1c7ed6',
+                    textColor: '#ffffff',
+                    extendedProps: {
+                      isSchedule: false,
+                      name: item.name,
+                      type: item.type,
+                      date: item.date,
+                      order: Number((typeOrder + memberOrder).toFixed(4))
+                    }
+                  };
+                });
                 combinedEvents.push(...leaveEvents);
               }
 
