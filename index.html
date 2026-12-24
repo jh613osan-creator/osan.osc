@@ -1674,7 +1674,7 @@
     const GAS_URL = "https://script.google.com/macros/s/AKfycbxgq0vmTmYHn3FQihVHCt_DYoEXOXHxsYIiEv68lpDekOpRswzYPpsFw1bbvxqfHroE0w/exec";
 
     const FILE_VERSIONS = {
-      file1: "2026-12-21",
+      file1: "2026-12-09",
       file2: "2026-11-23",
       file3: "2026-11-23"
     };
@@ -1706,8 +1706,8 @@
       '이종학': '학생취업처', '최혜원': '학생취업처', '이다인': '학생취업처', '주한진': '학생취업처',
       '진현정': '대학일자리플러스센터', '김예지': '대학일자리플러스센터', '최재혁': '대학일자리플러스센터',
       '유지예': '대학일자리플러스센터', '이경미': '대학일자리플러스센터',
-      '김민주': '취창업지원센터', '김수경': '취창업지원센터', '김규연': '취창업지원센터',
-      '한수진': '학생상담센터', '이하눌': '학생상담센터', '김소원': '학생상담센터',
+      '김민주': '취창업지원센터', '김수경': '취창업지원센터', '김규연': '창업지원센터',
+      '한수진': '학생상담센터', '이하눌': '학생상담센터', '이소원': '학생상담센터',
       '임택청': '보건실'
     };
 
@@ -2717,6 +2717,24 @@
       if (modalId === 'scheduleDeleteModal') selectedScheduleToDelete = null;
       if (modalId === 'workTaskModal') selectedWorkTask = null;
     }
+
+    // 우클릭 및 소스보기/개발자도구 단축키 방지
+    document.addEventListener('contextmenu', function(e) {
+      if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (
+        e.key === 'F12' ||
+        (e.ctrlKey && e.key.toLowerCase() === 'u') ||
+        (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') ||
+        (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'j')
+      ) {
+        e.preventDefault();
+      }
+    });
   </script>
 </body>
 </html>
