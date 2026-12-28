@@ -1024,6 +1024,9 @@
             </label>
           </div>
         </div>
+      <button type="button" id="weeklyModeToggleBtn" class="btn-work-toggle" style="padding: 8px 14px; border-radius: 20px;" onclick="toggleWeeklyMode()">
+          📝 주간업무
+        </button>  
       </div>
     </div>
 
@@ -1205,6 +1208,10 @@
 
       </div> <!-- /.right-sidebar -->
     </div> <!-- /.app-layout -->
+    <!-- 주간업무계획 화면 영역 -->
+    <iframe id="weeklyFrame" src="weekly_proto.html"
+      style="display: none; width: 100%; height: 1100px; border: none; border-radius: 12px; background: #e8ecf1;">
+    </iframe>
   </div> <!-- /.main-container -->
 
   <!-- ================= 모달 영역 ================= -->
@@ -1674,9 +1681,9 @@
     const GAS_URL = "https://script.google.com/macros/s/AKfycbxgq0vmTmYHn3FQihVHCt_DYoEXOXHxsYIiEv68lpDekOpRswzYPpsFw1bbvxqfHroE0w/exec";
 
     const FILE_VERSIONS = {
-      file1: "2026-12-28",
-      file2: "2026-12-28",
-      file3: "2026-12-28"
+      file1: "2026-12-09",
+      file2: "2026-11-23",
+      file3: "2026-11-23"
     };
 
     const holidays = new Set([
@@ -2735,6 +2742,26 @@
         e.preventDefault();
       }
     });
+
+    function toggleWeeklyMode() {
+      const appLayout = document.querySelector('.app-layout');
+      const frame = document.getElementById('weeklyFrame');
+      const btn = document.getElementById('weeklyModeToggleBtn');
+      const isOpen = frame.style.display === 'block';
+
+      if (isOpen) {
+        frame.style.display = 'none';
+        appLayout.style.display = 'flex';
+        btn.classList.remove('unlocked');
+        btn.innerText = '📝 주간업무';
+      } else {
+        appLayout.style.display = 'none';
+        frame.style.display = 'block';
+        btn.classList.add('unlocked');
+        btn.innerText = '📅 일정으로';
+      }
+    }
+    
   </script>
 </body>
 </html>
