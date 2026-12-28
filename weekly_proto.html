@@ -435,6 +435,8 @@
         <button class="btn" onclick="exportHwpx()">한글(.hwpx) 파일</button>
         <input type="file" id="hwpxTemplateInput" accept=".hwpx" style="display:none;" onchange="handleHwpxTemplate(event)" />
         <button id="completeBtn" class="btn btn-primary" onclick="toggleComplete()">작성완료</button>
+        <button id="tempSaveBtn" class="btn" onclick="saveCurrentDept('draft')">임시저장</button>
+        <button id="completeBtn" class="btn btn-primary" onclick="toggleComplete()">작성완료</button>
       </div>
     </div>
 
@@ -448,7 +450,7 @@
         <button class="btn btn-load-prev" style="font-family: 'Malgun Gothic', sans-serif;" onclick="copyPrevWeek()">지난주 다시 불러오기</button>
         <div id="docDateText" style="font-weight: bold;">2027.1.4.(월)</div>
       </div>
-      <div class="doc-hint">항목을 누르면 그 자리에서 고칩니다 · 입력을 멈추면 1초 뒤 자동 저장됩니다 (문서 폰트: 굴림체)</div>
+      <div class="doc-hint">입력 내용은 브라우저에 임시 보관되며, [임시저장] 또는 [작성완료]를 눌러야 시트에 저장됩니다</div>
 
       <table class="weekly-table">
         <thead>
@@ -490,13 +492,14 @@
 
   <script>
     const DEPTS = [
-      { id: 'welfare', group: '학생취업처', sub: '학생지원(학생복지·진로취업)', page: '1/4p' },
-      { id: 'counsel', group: '학생취업처', sub: '학생상담/장애·소수집단학생지원 센터', page: '2/4p' },
-      { id: 'jobplus', group: '취창업지원단', sub: '대학일자리플러스센터', page: '3/4p' },
-      { id: 'startup', group: '취창업지원단', sub: '창업지원센터', page: '4/4p' }
+      { id: 'welfare', group: '학생취업처', sub: '■ 학생지원(학생복지·진로취업)', page: '1/4p' },
+      { id: 'counsel', group: '학생취업처', sub: '■ 학생상담/장애·소수집단학생지원 센터', page: '2/4p' },
+      { id: 'jobplus', group: '취창업지원단', sub: '■ 대학일자리플러스센터', page: '3/4p' },
+      { id: 'startup', group: '취창업지원단', sub: '■ 창업지원센터', page: '4/4p' }
     ];
 
     const STORAGE_PREFIX = 'osan_weekly_v2_';
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxgq0vmTmYHn3FQihVHCt_DYoEXOXHxsYIiEv68lpDekOpRswzYPpsFw1bbvxqfHroE0w/exec";
     let currentMonday = new Date(2027, 0, 4);
     let activeDeptId = 'welfare';
     let saveTimer = null;
@@ -510,7 +513,7 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
     function fmtShort(d) {
-      return `${d.getMonth() + 1}.${d.getDate()}.`;
+      return `${d.getMonth() + 1}. ${d.getDate()}.`;
     }
     function getWeekKey(mon) {
       return STORAGE_PREFIX + fmtKey(mon);
@@ -518,55 +521,47 @@
 
     function getSampleData() {
       return {
-        status: 'draft',
         depts: {
-          welfare: {
-            prev: [
-              { uid: 'sample_1', done: false, title: '제48대 총학생회 동계 간부수련회 개최 준비', detail: '수련회 일정: 1. 11.(월)~ 1. 12. (화) (예정)\n장소: YBM연수원(경기 화성시)\n대상: 제48대 총학생회 32명\n내용: 2027학년도 총학생회 연간계획 수립' },
-              { uid: 'sample_2', done: false, title: '2025년도 고등교육기관 졸업자 취업통계조사 최종 결과 확인 및 공시취업률 보고', detail: '일정: 12.29.(화)(공시취업률 발표 예정)\n내용: 2025년 2월 및 2024년 8월 졸업생 1,578명 대상 2025.12.31. 기준 취업현황 공시' }
-            ],
-            curr: [],
-            etc: ''
-          },
-          counsel: {
-            prev: [
-              { uid: 'sample_3', done: false, title: '동계 마음건강방학프로그램 운영', detail: '대상: 오산대학교 재학생(졸업예정자 제외)\n신청인원: 총 83명\n내용: LMS 수강 후, 에세이 형식 과제 제출\n1주차: 목표설정 / 2주차: 감정 조절, 자기 돌봄' }
-            ],
-            curr: [
-              { uid: 'sample_4', done: false, title: '학생상담센터 제4차 운영위원회 개최', detail: '일정: 12.28.(월) 13:00\n장소: 학생취업처 집단상담실\n대상: 학생상담센터 운영위원 5명, 상담사 3명\n안건: 2027학년도 역량기반 심리 비교과과정 개발(개편) 보고서 심의' }
-            ],
-            etc: ''
-          },
-          jobplus: {
-            prev: [],
-            curr: [
-              { uid: 'sample_5', done: false, title: '[대플] 2026년 대학청년고용서비스 성과평가(대면발표) 준비', detail: '준비 기간: ~12. 31.(목)\n대면 평가: 2027.1.5.(화)\n장소: 비즈허브 서울센터' },
-              { uid: 'sample_6', done: false, title: '[대플] 2026년 포트폴리오완성 Art up! Level up! 프로그램 결과보고', detail: '일정: ~12.30.(수)\n내용: 보컬K-POP콘텐츠과 10명 음원 제작 지원' },
-              { uid: 'sample_7', done: true, title: '[졸특] 2027년 졸업생특화프로그램 취업서비스 요구조사 운영', detail: '일정: 12. 14.(월)~12. 31.(목)\n대상: 졸업생특화프로그램 참여자 125명' }
-            ],
-            etc: ''
-          },
-          startup: {
-            prev: [
-              { uid: 'sample_8', done: false, title: '2026년 창업지원센터 보육기업 모집(상시)', detail: '일정: 연중 상시 모집\n대상: 예비 창업자 및 창업 후 7년 이내 기업\n모집규모: 3개 호실(B505, B507, B508)' }
-            ],
-            curr: [
-              { uid: 'sample_9', done: false, title: '2027년 G7(기술), GX(지역) 정부지원사업 대비 워크숍 모집', detail: '모집기간: 12. 16.(수)~27. 1. 6.(수)\n대상: 경기 남부권 내 예비(초기) 창업자 20명\n신청현황: 18명(G7: 7명, GX: 11명) / 12. 23.(수) 기준' }
-            ],
-            etc: ''
-          }
+          welfare: { status: 'draft', prev: [], curr: [], etc: '' },
+          counsel: { status: 'draft', prev: [], curr: [], etc: '' },
+          jobplus: { status: 'draft', prev: [], curr: [], etc: '' },
+          startup: { status: 'draft', prev: [], curr: [], etc: '' }
         }
       };
     }
 
-    function loadWeek() {
-      const raw = localStorage.getItem(getWeekKey(currentMonday));
-      if (raw) {
-        weekData = JSON.parse(raw);
-      } else {
-        weekData = getSampleData();
+    async function loadWeek() {
+      const el = document.getElementById('saveStatus');
+      if (el) el.innerText = '불러오는 중...';
+
+      const base = getSampleData();
+      const weekStr = fmtKey(currentMonday);
+
+      try {
+        const res = await fetch(`${GAS_URL}?action=get_weekly&week=${encodeURIComponent(weekStr)}`);
+        const data = await res.json();
+        if (data && data.depts) {
+          DEPTS.forEach(d => {
+            if (data.depts[d.id]) {
+              base.depts[d.id] = {
+                status: data.depts[d.id].status || 'draft',
+                prev: data.depts[d.id].prev || [],
+                curr: data.depts[d.id].curr || [],
+                etc: data.depts[d.id].etc || ''
+              };
+            }
+          });
+        }
+        weekData = base;
         localStorage.setItem(getWeekKey(currentMonday), JSON.stringify(weekData));
+        if (el) el.innerText = '동기화됨';
+      } catch (err) {
+        console.warn('GAS 불러오기 실패, 로컬 캐시 사용:', err);
+        const raw = localStorage.getItem(getWeekKey(currentMonday));
+        weekData = raw ? JSON.parse(raw) : base;
+        if (el) el.innerText = '오프라인';
       }
+
       renderTabs();
       renderHeader();
       renderDeptContent();
@@ -576,12 +571,14 @@
       const box = document.getElementById('deptTabs');
       box.innerHTML = '';
       DEPTS.forEach(d => {
+        const isDone = weekData.depts[d.id]?.status === 'done';
         const btn = document.createElement('button');
         btn.className = `dept-tab ${d.id === activeDeptId ? 'active' : ''}`;
-        btn.innerText = d.sub;
+        btn.innerText = isDone ? `✓ ${d.sub}` : d.sub;
         btn.onclick = () => {
           activeDeptId = d.id;
           renderTabs();
+          renderHeader();
           renderDeptContent();
         };
         box.appendChild(btn);
@@ -601,7 +598,8 @@
       const badge = document.getElementById('statusBadge');
       const btn = document.getElementById('completeBtn');
       const sheet = document.getElementById('docSheet');
-      if (weekData.status === 'done') {
+      const deptStatus = weekData.depts[activeDeptId]?.status || 'draft';
+      if (deptStatus === 'done') {
         badge.className = 'status-badge badge-done';
         badge.innerText = '확정 완료';
         btn.innerText = '확정 취소';
@@ -829,14 +827,57 @@
     }
     function scheduleSave() {
       const el = document.getElementById('saveStatus');
-      el.innerText = '저장 중...';
+      el.innerText = '미저장 변경사항';
       el.classList.add('saving');
+
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => {
         localStorage.setItem(getWeekKey(currentMonday), JSON.stringify(weekData));
-        el.innerText = '저장됨';
-        el.classList.remove('saving');
-      }, 1000);
+      }, 500);
+    }
+
+    // [임시저장] / [작성완료] / [확정 취소] 시에만 GAS로 전송
+    function saveCurrentDept(statusValue) {
+      const el = document.getElementById('saveStatus');
+      const dept = weekData.depts[activeDeptId];
+      if (statusValue) dept.status = statusValue;
+
+      el.innerText = '시트 저장 중...';
+      el.classList.add('saving');
+
+      localStorage.setItem(getWeekKey(currentMonday), JSON.stringify(weekData));
+      renderTabs();
+      renderHeader();
+
+      const payload = {
+        action: 'save_weekly',
+        week: fmtKey(currentMonday),
+        dept_id: activeDeptId,
+        status: dept.status || 'draft',
+        prev: dept.prev || [],
+        curr: dept.curr || [],
+        etc: dept.etc || ''
+      };
+
+      fetch(GAS_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      })
+        .then(() => {
+          el.innerText = dept.status === 'done' ? '저장 완료(확정)' : '임시저장됨';
+          el.classList.remove('saving');
+        })
+        .catch(() => {
+          el.innerText = '저장 실패';
+          el.classList.remove('saving');
+        });
+    }
+
+    function toggleComplete() {
+      const nextStatus = weekData.depts[activeDeptId]?.status === 'done' ? 'draft' : 'done';
+      saveCurrentDept(nextStatus);
     }
 
     function updateField(side, idx, field, val) {
@@ -893,16 +934,21 @@
       renderDeptContent();
       scheduleSave();
     }
-    function copyPrevWeek() {
+    async function copyPrevWeek() {
       const prevMon = new Date(currentMonday);
       prevMon.setDate(prevMon.getDate() - 7);
-      const raw = localStorage.getItem(getWeekKey(prevMon));
-      if (!raw) {
-        alert('이전 주차에 저장된 데이터가 없습니다.');
-        return;
+      const prevWeekStr = fmtKey(prevMon);
+
+      let prevAll = null;
+      try {
+        const res = await fetch(`${GAS_URL}?action=get_weekly&week=${encodeURIComponent(prevWeekStr)}`);
+        prevAll = await res.json();
+      } catch (err) {
+        const raw = localStorage.getItem(getWeekKey(prevMon));
+        if (raw) prevAll = JSON.parse(raw);
       }
-      const prevAll = JSON.parse(raw);
-      const prevCurr = prevAll.depts[activeDeptId]?.curr || [];
+
+      const prevCurr = prevAll?.depts?.[activeDeptId]?.curr || [];
       if (!prevCurr.length) {
         alert('이전 주차의 금주 계획업무가 비어 있습니다.');
         return;
@@ -919,8 +965,11 @@
         scheduleSave();
       }
     }
+
     function toggleComplete() {
-      weekData.status = weekData.status === 'done' ? 'draft' : 'done';
+      const dept = weekData.depts[activeDeptId];
+      dept.status = dept.status === 'done' ? 'draft' : 'done';
+      renderTabs();
       renderHeader();
       scheduleSave();
     }
