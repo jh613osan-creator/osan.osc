@@ -98,6 +98,52 @@
       gap: 6px;
       flex-wrap: wrap;
     }
+
+    .badge-confirmed { background: #e7f5ff; color: #1864ab; border: 1px solid #a5d8ff; }
+
+    .member-check-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      border: 1px solid #dbe2ea;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.84em;
+    }
+    .member-check-label {
+      font-weight: 700;
+      color: #475569;
+      margin-right: 4px;
+    }
+    .member-check-btn {
+      padding: 5px 10px;
+      border-radius: 16px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.92em;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .member-check-btn:hover:not(:disabled) { background: #f1f5f9; }
+    .member-check-btn.checked {
+      background: #0ca678;
+      border-color: #0ca678;
+      color: #ffffff;
+    }
+    .member-check-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+    .btn-admin {
+      background: #334155;
+      border-color: #334155;
+      color: #ffffff;
+    }
+    .btn-admin:hover:not(:disabled) { background: #1e293b; }
+
     .dept-tab {
       padding: 8px 14px;
       background: #ffffff;
@@ -413,7 +459,7 @@
 
     @media print {
       body { background: #ffffff; padding: 0; }
-      .toolbar, .dept-tabs, .doc-hint, .task-actions, .add-task-btn, .btn-load-prev, .table-ctrl-bar, .cell-tools { display: none !important; }
+      .toolbar, .dept-tabs, .doc-hint, .task-actions, .add-task-btn, .btn-load-prev, .table-ctrl-bar, .cell-tools, .member-check-bar { display: none !important; }
       .doc-sheet { border: none; box-shadow: none; padding: 10px 0; }
     }
   </style>
@@ -434,14 +480,16 @@
         <button class="btn" onclick="window.print()">미리보기 · 인쇄</button>
         <button class="btn" onclick="exportHwpx()">한글(.hwpx) 파일</button>
         <input type="file" id="hwpxTemplateInput" accept=".hwpx" style="display:none;" onchange="handleHwpxTemplate(event)" />
-        <button id="completeBtn" class="btn btn-primary" onclick="toggleComplete()">작성완료</button>
-        <button id="tempSaveBtn" class="btn" onclick="saveCurrentDept('draft')">임시저장</button>
-        <button id="completeBtn" class="btn btn-primary" onclick="toggleComplete()">작성완료</button>
+        <button id="tempSaveBtn" class="btn" onclick="saveCurrentDept()">임시저장</button>
+        <button id="adminConfirmBtn" class="btn btn-admin" onclick="toggleAdminConfirm()">🔒 관리자 확인</button>
       </div>
     </div>
 
     <!-- 부서(파트) 선택 탭 -->
     <div class="dept-tabs" id="deptTabs"></div>
+
+    <!-- 담당자별 작성완료 체크 바 -->
+    <div class="member-check-bar" id="memberCheckBar"></div>
 
     <!-- 실제 문서 출력 영역 (굴림체) -->
     <div class="doc-sheet" id="docSheet">
@@ -505,6 +553,8 @@
     let saveTimer = null;
     let weekData = {};
     let cachedHwpxBuffer = null;
+    let deptMembers = {};
+    let deletedTaskUids = [];
 
     function getUid() {
       return 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
@@ -522,10 +572,10 @@
     function getSampleData() {
       return {
         depts: {
-          welfare: { status: 'draft', prev: [], curr: [], etc: '' },
-          counsel: { status: 'draft', prev: [], curr: [], etc: '' },
-          jobplus: { status: 'draft', prev: [], curr: [], etc: '' },
-          startup: { status: 'draft', prev: [], curr: [], etc: '' }
+          welfare: { status: 'draft', prev: [], curr: [], etc: '', checkedBy: [] },
+          counsel: { status: 'draft', prev: [], curr: [], etc: '', checkedBy: [] },
+          jobplus: { status: 'draft', prev: [], curr: [], etc: '', checkedBy: [] },
+          startup: { status: 'draft', prev: [], curr: [], etc: '', checkedBy: [] }
         }
       };
     }
@@ -540,6 +590,9 @@
       try {
         const res = await fetch(`${GAS_URL}?action=get_weekly&week=${encodeURIComponent(weekStr)}`);
         const data = await res.json();
+        if (data && data.members) {
+          deptMembers = data.members;
+        }
         if (data && data.depts) {
           DEPTS.forEach(d => {
             if (data.depts[d.id]) {
@@ -547,7 +600,8 @@
                 status: data.depts[d.id].status || 'draft',
                 prev: data.depts[d.id].prev || [],
                 curr: data.depts[d.id].curr || [],
-                etc: data.depts[d.id].etc || ''
+                etc: data.depts[d.id].etc || '',
+                checkedBy: data.depts[d.id].checkedBy || []
               };
             }
           });
@@ -571,10 +625,11 @@
       const box = document.getElementById('deptTabs');
       box.innerHTML = '';
       DEPTS.forEach(d => {
-        const isDone = weekData.depts[d.id]?.status === 'done';
+        const st = weekData.depts[d.id]?.status || 'draft';
+        const prefix = st === 'confirmed' ? '🔒 ' : (st === 'done' ? '✓ ' : '');
         const btn = document.createElement('button');
         btn.className = `dept-tab ${d.id === activeDeptId ? 'active' : ''}`;
-        btn.innerText = isDone ? `✓ ${d.sub}` : d.sub;
+        btn.innerText = prefix + d.sub;
         btn.onclick = () => {
           activeDeptId = d.id;
           renderTabs();
@@ -596,22 +651,78 @@
       document.getElementById('thCurr').innerText = `금주 계획업무 (${fmtShort(currentMonday)}~${fmtShort(currFri)})`;
 
       const badge = document.getElementById('statusBadge');
-      const btn = document.getElementById('completeBtn');
+      const tempBtn = document.getElementById('tempSaveBtn');
+      const adminBtn = document.getElementById('adminConfirmBtn');
       const sheet = document.getElementById('docSheet');
       const deptStatus = weekData.depts[activeDeptId]?.status || 'draft';
-      if (deptStatus === 'done') {
-        badge.className = 'status-badge badge-done';
-        badge.innerText = '확정 완료';
-        btn.innerText = '확정 취소';
-        btn.className = 'btn';
+
+      if (deptStatus === 'confirmed') {
+        badge.className = 'status-badge badge-confirmed';
+        badge.innerText = '관리자 확인됨';
+        tempBtn.disabled = true;
         sheet.classList.add('is-locked');
+      } else if (deptStatus === 'done') {
+        badge.className = 'status-badge badge-done';
+        badge.innerText = '작성완료';
+        tempBtn.disabled = false;
+        sheet.classList.remove('is-locked');
       } else {
         badge.className = 'status-badge badge-draft';
         badge.innerText = '작성중';
-        btn.innerText = '작성완료';
-        btn.className = 'btn btn-primary';
+        tempBtn.disabled = false;
         sheet.classList.remove('is-locked');
       }
+
+      const isAllLocked = DEPTS.every(d => weekData.depts[d.id]?.status === 'confirmed');
+      adminBtn.innerText = isAllLocked ? '🔓 전체 확인 해제' : '🔒 전체 관리자 확인';
+
+      renderMemberCheckBar();
+    }
+
+    function renderMemberCheckBar() {
+      const bar = document.getElementById('memberCheckBar');
+      if (!bar) return;
+      const dept = weekData.depts[activeDeptId];
+      const members = deptMembers[activeDeptId] || [];
+      const checkedBy = Array.isArray(dept.checkedBy) ? dept.checkedBy : [];
+      const isLocked = dept.status === 'confirmed';
+
+      if (!members.length) {
+        bar.innerHTML = `<span class="member-check-label">담당자 명단이 없습니다 (시트의 [담당자] 탭에 등록하세요)</span>`;
+        return;
+      }
+
+      const doneCount = members.filter(name => checkedBy.includes(name)).length;
+      bar.innerHTML = `<span class="member-check-label">작성완료 확인 (${doneCount}/${members.length})</span>`;
+
+      members.forEach(name => {
+        const isChecked = checkedBy.includes(name);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `member-check-btn ${isChecked ? 'checked' : ''}`;
+        btn.disabled = isLocked;
+        btn.innerText = isChecked ? `✓ ${name}` : name;
+        btn.onclick = () => toggleMemberDone(name);
+        bar.appendChild(btn);
+      });
+    }
+
+    function toggleMemberDone(name) {
+      const dept = weekData.depts[activeDeptId];
+      if (dept.status === 'confirmed') return;
+      if (!Array.isArray(dept.checkedBy)) dept.checkedBy = [];
+
+      if (dept.checkedBy.includes(name)) {
+        dept.checkedBy = dept.checkedBy.filter(n => n !== name);
+      } else {
+        dept.checkedBy.push(name);
+      }
+
+      const members = deptMembers[activeDeptId] || [];
+      const allDone = members.length > 0 && members.every(m => dept.checkedBy.includes(m));
+      dept.status = allDone ? 'done' : 'draft';
+
+      saveCurrentDept(dept.status, '', name);
     }
 
     function renderDeptContent() {
@@ -697,6 +808,8 @@
 
         div.innerHTML = `
           <div class="task-actions">
+            <button class="mini-btn" title="위로 이동" ${idx === 0 ? 'disabled' : ''} onclick="moveTask('${side}', ${idx}, -1)">▲</button>
+            <button class="mini-btn" title="아래로 이동" ${idx === list.length - 1 ? 'disabled' : ''} onclick="moveTask('${side}', ${idx}, 1)">▼</button>
             <button class="mini-btn" onclick="addTableToTask('${side}', ${idx})">+ 표</button>
             ${side === 'prev' ? `<button class="mini-btn" onclick="copyToCurr(${idx})">금주로 →</button>` : ''}
             <button class="mini-btn del" onclick="removeTask('${side}', ${idx})">삭제</button>
@@ -837,7 +950,7 @@
     }
 
     // [임시저장] / [작성완료] / [확정 취소] 시에만 GAS로 전송
-    function saveCurrentDept(statusValue) {
+    function saveCurrentDept(statusValue, adminPw = '', toggleMember = '') {
       const el = document.getElementById('saveStatus');
       const dept = weekData.depts[activeDeptId];
       if (statusValue) dept.status = statusValue;
@@ -856,7 +969,11 @@
         status: dept.status || 'draft',
         prev: dept.prev || [],
         curr: dept.curr || [],
-        etc: dept.etc || ''
+        etc: dept.etc || '',
+        checkedBy: dept.checkedBy || [],
+        deletedUids: deletedTaskUids,
+        toggleMember: toggleMember,
+        pw: adminPw
       };
 
       fetch(GAS_URL, {
@@ -866,8 +983,10 @@
         body: JSON.stringify(payload)
       })
         .then(() => {
-          el.innerText = dept.status === 'done' ? '저장 완료(확정)' : '임시저장됨';
+          deletedTaskUids = [];
+          el.innerText = dept.status === 'confirmed' ? '관리자 확인 저장' : (dept.status === 'done' ? '작성완료 저장' : '병합 저장됨');
           el.classList.remove('saving');
+          setTimeout(loadWeek, 800);
         })
         .catch(() => {
           el.innerText = '저장 실패';
@@ -875,9 +994,52 @@
         });
     }
 
-    function toggleComplete() {
-      const nextStatus = weekData.depts[activeDeptId]?.status === 'done' ? 'draft' : 'done';
-      saveCurrentDept(nextStatus);
+    function toggleAdminConfirm() {
+      const pw = prompt('관리자 비밀번호를 입력하세요:');
+      if (!pw) return;
+
+      const isCurrentlyLocked = DEPTS.every(d => weekData.depts[d.id]?.status === 'confirmed');
+      const nextLock = !isCurrentlyLocked;
+      const el = document.getElementById('saveStatus');
+
+      el.innerText = nextLock ? '전체 잠금 중...' : '전체 해제 중...';
+      el.classList.add('saving');
+
+      // 화면 즉시 반영
+      DEPTS.forEach(d => {
+        const dept = weekData.depts[d.id];
+        if (!dept) return;
+        if (nextLock) {
+          dept.status = 'confirmed';
+        } else {
+          const members = deptMembers[d.id] || [];
+          const allDone = members.length > 0 && members.every(m => (dept.checkedBy || []).includes(m));
+          dept.status = allDone ? 'done' : 'draft';
+        }
+      });
+
+      localStorage.setItem(getWeekKey(currentMonday), JSON.stringify(weekData));
+      renderTabs();
+      renderHeader();
+
+      fetch(GAS_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({
+          action: 'set_weekly_admin_lock',
+          week: fmtKey(currentMonday),
+          dept_ids: DEPTS.map(d => d.id),
+          locked: nextLock,
+          pw: pw.trim()
+        })
+      }).catch(() => {
+        el.innerText = '저장 실패';
+        el.classList.remove('saving');
+      });
+
+      // 서버 검증 결과(비번 틀림 포함) 동기화
+      setTimeout(loadWeek, 900);
     }
 
     function updateField(side, idx, field, val) {
@@ -920,10 +1082,30 @@
       scheduleSave();
     }
     function removeTask(side, idx) {
-      weekData.depts[activeDeptId][side].splice(idx, 1);
+      const list = weekData.depts[activeDeptId][side];
+      const target = list[idx];
+      if (target) {
+        const key = target.uid || target.copiedFrom;
+        if (key && !deletedTaskUids.includes(key)) deletedTaskUids.push(key);
+      }
+      list.splice(idx, 1);
       renderDeptContent();
       scheduleSave();
     }
+
+    function moveTask(side, idx, dir) {
+      const list = weekData.depts[activeDeptId][side];
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= list.length) return;
+
+      const temp = list[idx];
+      list[idx] = list[targetIdx];
+      list[targetIdx] = temp;
+
+      renderDeptContent();
+      scheduleSave();
+    }
+
     function copyToCurr(idx) {
       const src = weekData.depts[activeDeptId].prev[idx];
       const clone = JSON.parse(JSON.stringify(src));
@@ -966,13 +1148,6 @@
       }
     }
 
-    function toggleComplete() {
-      const dept = weekData.depts[activeDeptId];
-      dept.status = dept.status === 'done' ? 'draft' : 'done';
-      renderTabs();
-      renderHeader();
-      scheduleSave();
-    }
     function changeWeek(days) {
       currentMonday.setDate(currentMonday.getDate() + days);
       loadWeek();
