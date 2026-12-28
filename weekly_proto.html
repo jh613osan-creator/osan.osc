@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>학생취업처(취창업지원단) 주간 업무계획</title>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #e8ecf1;
+      color: #1e293b;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* 상단 컨트롤 바 */
+    .toolbar {
+      background: #ffffff;
+      border: 1px solid #dbe2ea;
+      border-radius: 10px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.85em;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #f1f5f9; }
+    .btn-primary {
+      background: #1c7ed6;
+      border-color: #1c7ed6;
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) { background: #1971c2; }
+    .btn-ghost {
+      border: none;
+      background: transparent;
+      color: #1c7ed6;
+    }
+    .btn-ghost:hover { background: #e7f5ff; }
+
+    .week-label {
+      font-weight: 700;
+      font-size: 0.96em;
+      min-width: 165px;
+      text-align: center;
+    }
+
+    .status-badge {
+      font-size: 0.78em;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+    .badge-draft { background: #fff4e6; color: #e8590c; border: 1px solid #ffd8a8; }
+    .badge-done { background: #e6fcf5; color: #087f5b; border: 1px solid #96f2d7; }
+
+    .save-status {
+      font-size: 0.8em;
+      color: #0ca678;
+      font-weight: 600;
+      min-width: 55px;
+    }
+    .save-status.saving { color: #f76707; }
+
+    /* 부서(탭) 선택 바 */
+    .dept-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .dept-tab {
+      padding: 8px 14px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.86em;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+    }
+    .dept-tab.active {
+      background: #134e4a;
+      color: #ffffff;
+      border-color: #134e4a;
+    }
+
+    /* 실제 문서 출력 영역 (굴림체) */
+    .doc-sheet {
+      font-family: "굴림", Gulim, "굴림체", GulimChe, sans-serif;
+      letter-spacing: -0.03em;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 42px 44px 32px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      color: #000000;
+    }
+
+    .doc-title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      margin: 0 0 18px 0;
+    }
+
+    .doc-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .doc-hint {
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      color: #64748b;
+      font-size: 0.8em;
+      margin-bottom: 8px;
+    }
+
+    /* 실제 양식 테이블 */
+    .weekly-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 2px solid #000000;
+      table-layout: fixed;
+    }
+    .weekly-table th {
+      background: #ffffff;
+      color: #000000;
+      padding: 9px 10px;
+      font-size: 14px;
+      font-weight: bold;
+      border: 1px solid #000000;
+      text-align: center;
+    }
+    .group-header-row td {
+      background: #f1f5f9;
+      font-weight: bold;
+      font-size: 14px;
+      padding: 6px 10px;
+      border: 1px solid #000000;
+      text-align: center;
+    }
+    .sub-header-row td {
+      background: #f8fafc;
+      font-weight: bold;
+      font-size: 13px;
+      padding: 6px 10px;
+      border: 1px solid #000000;
+      text-align: center;
+    }
+    .content-cell {
+      vertical-align: top;
+      border: 1px solid #000000;
+      padding: 12px 14px;
+      min-height: 360px;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .task-item {
+      position: relative;
+      padding: 4px 6px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+    }
+    .task-item:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .task-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+      font-size: 13.5px;
+      font-weight: bold;
+      line-height: 1.45;
+    }
+    .task-num {
+      white-space: nowrap;
+      padding-top: 1px;
+    }
+    .task-check {
+      margin-top: 3px;
+      cursor: pointer;
+    }
+    .task-title-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-family: "굴림", Gulim, sans-serif;
+      font-size: 13.5px;
+      font-weight: bold;
+      color: #000000;
+      outline: none;
+      padding: 0 2px;
+      resize: none;
+      overflow: hidden;
+      line-height: 1.45;
+    }
+    .task-title-input:focus {
+      background: #ffffff;
+      box-shadow: 0 0 0 1px #93c5fd;
+    }
+
+    .task-detail-box {
+      padding-left: 18px;
+      margin-top: 3px;
+    }
+    .task-detail-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: "굴림", Gulim, sans-serif;
+      font-size: 12.5px;
+      color: #000000;
+      outline: none;
+      padding: 2px;
+      resize: none;
+      overflow: hidden;
+      line-height: 1.5;
+    }
+    .task-detail-input:focus {
+      background: #ffffff;
+      box-shadow: 0 0 0 1px #93c5fd;
+    }
+
+    .task-actions {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      display: none;
+      gap: 3px;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+    }
+    .task-item:hover .task-actions { display: flex; }
+    .mini-btn {
+      font-size: 11px;
+      padding: 2px 5px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 3px;
+      cursor: pointer;
+      color: #334155;
+    }
+    .mini-btn.del:hover { background: #ffe3e3; color: #e03131; border-color: #ffa8a8; }
+
+    .add-task-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 6px;
+      border: 1px dashed #94a3b8;
+      background: #f8fafc;
+      color: #475569;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .add-task-btn:hover { background: #e7f5ff; color: #1971c2; border-color: #74c0fc; }
+
+    .etc-row td {
+      border: 1px solid #000000;
+      padding: 10px 12px;
+    }
+    .etc-label {
+      font-weight: bold;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .etc-textarea {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: "굴림", Gulim, sans-serif;
+      font-size: 12.5px;
+      outline: none;
+      resize: none;
+      min-height: 44px;
+      line-height: 1.5;
+    }
+
+    .page-footer {
+      text-align: center;
+      font-size: 12px;
+      margin-top: 14px;
+      color: #000000;
+    }
+
+    /* 확정 완료 잠금 상태 */
+    .doc-sheet.is-locked input,
+    .doc-sheet.is-locked textarea {
+      pointer-events: none;
+    }
+    .doc-sheet.is-locked .task-actions,
+    .doc-sheet.is-locked .add-task-btn,
+    .doc-sheet.is-locked .table-ctrl-bar,
+    .doc-sheet.is-locked .cell-tools {
+      display: none !important;
+    }
+
+    /* 업무 항목 내 삽입 표 스타일 */
+    .inner-table-wrap {
+      margin-top: 8px;
+      padding-left: 18px;
+    }
+    .inner-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #000000;
+      font-family: "굴림", Gulim, sans-serif;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .inner-table td, .inner-table th {
+      position: relative;
+      border: 1px solid #000000;
+      padding: 4px 6px;
+      vertical-align: middle;
+    }
+    .inner-table th {
+      background: #f1f5f9;
+      font-weight: bold;
+      text-align: center;
+    }
+    .inner-table input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: "굴림", Gulim, sans-serif;
+      font-size: 12px;
+      outline: none;
+      padding: 1px;
+    }
+    .inner-table input:focus {
+      background: #ffffff;
+      box-shadow: 0 0 0 1px #93c5fd;
+    }
+    .table-ctrl-bar {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 6px;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+    }
+    .cell-tools {
+      display: none;
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      gap: 2px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 1px 2px;
+      z-index: 5;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+    }
+    .inner-table td:hover .cell-tools,
+    .inner-table th:hover .cell-tools {
+      display: flex;
+    }
+    .cell-tool-btn {
+      font-size: 9px;
+      padding: 1px 3px;
+      border: none;
+      background: transparent;
+      color: #475569;
+      cursor: pointer;
+      line-height: 1;
+      border-radius: 2px;
+    }
+    .cell-tool-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .toolbar, .dept-tabs, .doc-hint, .task-actions, .add-task-btn, .btn-load-prev, .table-ctrl-bar, .cell-tools { display: none !important; }
+      .doc-sheet { border: none; box-shadow: none; padding: 10px 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 상단 툴바 -->
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <button class="btn" onclick="changeWeek(-7)">◀</button>
+        <div class="week-label" id="weekLabel">2027. 1. 4.(월) 주</div>
+        <button class="btn" onclick="changeWeek(7)">▶</button>
+        <button class="btn btn-ghost" onclick="goTodayWeek()">이번 주로</button>
+        <span id="statusBadge" class="status-badge badge-draft">작성중</span>
+        <span id="saveStatus" class="save-status">저장됨</span>
+      </div>
+      <div class="toolbar-right">
+        <button class="btn" onclick="window.print()">미리보기 · 인쇄</button>
+        <button class="btn" onclick="exportHwpx()">한글(.hwpx) 파일</button>
+        <input type="file" id="hwpxTemplateInput" accept=".hwpx" style="display:none;" onchange="handleHwpxTemplate(event)" />
+        <button id="completeBtn" class="btn btn-primary" onclick="toggleComplete()">작성완료</button>
+      </div>
+    </div>
+
+    <!-- 부서(파트) 선택 탭 -->
+    <div class="dept-tabs" id="deptTabs"></div>
+
+    <!-- 실제 문서 출력 영역 (굴림체) -->
+    <div class="doc-sheet" id="docSheet">
+      <h1 class="doc-title">학생취업처(취창업지원단) 주간 업무계획</h1>
+      <div class="doc-meta-row">
+        <button class="btn btn-load-prev" style="font-family: 'Malgun Gothic', sans-serif;" onclick="copyPrevWeek()">지난주 다시 불러오기</button>
+        <div id="docDateText" style="font-weight: bold;">2027.1.4.(월)</div>
+      </div>
+      <div class="doc-hint">항목을 누르면 그 자리에서 고칩니다 · 입력을 멈추면 1초 뒤 자동 저장됩니다 (문서 폰트: 굴림체)</div>
+
+      <table class="weekly-table">
+        <thead>
+          <tr>
+            <th id="thPrev">전주 계획업무 (12.28.~1. 1.)</th>
+            <th id="thCurr">금주 계획업무 (1.4.~1.8.)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group-header-row">
+            <td colspan="2" id="groupHeader">학생취업처</td>
+          </tr>
+          <tr class="sub-header-row">
+            <td id="subHeaderLeft">학생지원(학생복지·진로취업)</td>
+            <td id="subHeaderRight">학생지원(학생복지·진로취업)</td>
+          </tr>
+          <tr>
+            <td class="content-cell">
+              <div class="task-list" id="prevTaskList"></div>
+              <button class="add-task-btn" onclick="addTask('prev')">+ 전주 업무 항목 추가</button>
+            </td>
+            <td class="content-cell">
+              <div class="task-list" id="currTaskList"></div>
+              <button class="add-task-btn" onclick="addTask('curr')">+ 금주 업무 항목 추가</button>
+            </td>
+          </tr>
+          <tr class="etc-row">
+            <td colspan="2">
+              <div class="etc-label">기타사항</div>
+              <textarea class="etc-textarea" id="etcInput" placeholder="기타 전달사항 및 특이사항 입력" oninput="updateEtc(this.value)"></textarea>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="page-footer" id="pageFooter">- 1/4p -</div>
+    </div>
+  </div>
+
+  <script>
+    const DEPTS = [
+      { id: 'welfare', group: '학생취업처', sub: '학생지원(학생복지·진로취업)', page: '1/4p' },
+      { id: 'counsel', group: '학생취업처', sub: '학생상담/장애·소수집단학생지원 센터', page: '2/4p' },
+      { id: 'jobplus', group: '취창업지원단', sub: '대학일자리플러스센터', page: '3/4p' },
+      { id: 'startup', group: '취창업지원단', sub: '창업지원센터', page: '4/4p' }
+    ];
+
+    const STORAGE_PREFIX = 'osan_weekly_v2_';
+    let currentMonday = new Date(2027, 0, 4);
+    let activeDeptId = 'welfare';
+    let saveTimer = null;
+    let weekData = {};
+    let cachedHwpxBuffer = null;
+
+    function getUid() {
+      return 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    }
+    function fmtKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function fmtShort(d) {
+      return `${d.getMonth() + 1}.${d.getDate()}.`;
+    }
+    function getWeekKey(mon) {
+      return STORAGE_PREFIX + fmtKey(mon);
+    }
+
+    function getSampleData() {
+      return {
+        status: 'draft',
+        depts: {
+          welfare: {
+            prev: [
+              { uid: 'sample_1', done: false, title: '제48대 총학생회 동계 간부수련회 개최 준비', detail: '수련회 일정: 1. 11.(월)~ 1. 12. (화) (예정)\n장소: YBM연수원(경기 화성시)\n대상: 제48대 총학생회 32명\n내용: 2027학년도 총학생회 연간계획 수립' },
+              { uid: 'sample_2', done: false, title: '2025년도 고등교육기관 졸업자 취업통계조사 최종 결과 확인 및 공시취업률 보고', detail: '일정: 12.29.(화)(공시취업률 발표 예정)\n내용: 2025년 2월 및 2024년 8월 졸업생 1,578명 대상 2025.12.31. 기준 취업현황 공시' }
+            ],
+            curr: [],
+            etc: ''
+          },
+          counsel: {
+            prev: [
+              { uid: 'sample_3', done: false, title: '동계 마음건강방학프로그램 운영', detail: '대상: 오산대학교 재학생(졸업예정자 제외)\n신청인원: 총 83명\n내용: LMS 수강 후, 에세이 형식 과제 제출\n1주차: 목표설정 / 2주차: 감정 조절, 자기 돌봄' }
+            ],
+            curr: [
+              { uid: 'sample_4', done: false, title: '학생상담센터 제4차 운영위원회 개최', detail: '일정: 12.28.(월) 13:00\n장소: 학생취업처 집단상담실\n대상: 학생상담센터 운영위원 5명, 상담사 3명\n안건: 2027학년도 역량기반 심리 비교과과정 개발(개편) 보고서 심의' }
+            ],
+            etc: ''
+          },
+          jobplus: {
+            prev: [],
+            curr: [
+              { uid: 'sample_5', done: false, title: '[대플] 2026년 대학청년고용서비스 성과평가(대면발표) 준비', detail: '준비 기간: ~12. 31.(목)\n대면 평가: 2027.1.5.(화)\n장소: 비즈허브 서울센터' },
+              { uid: 'sample_6', done: false, title: '[대플] 2026년 포트폴리오완성 Art up! Level up! 프로그램 결과보고', detail: '일정: ~12.30.(수)\n내용: 보컬K-POP콘텐츠과 10명 음원 제작 지원' },
+              { uid: 'sample_7', done: true, title: '[졸특] 2027년 졸업생특화프로그램 취업서비스 요구조사 운영', detail: '일정: 12. 14.(월)~12. 31.(목)\n대상: 졸업생특화프로그램 참여자 125명' }
+            ],
+            etc: ''
+          },
+          startup: {
+            prev: [
+              { uid: 'sample_8', done: false, title: '2026년 창업지원센터 보육기업 모집(상시)', detail: '일정: 연중 상시 모집\n대상: 예비 창업자 및 창업 후 7년 이내 기업\n모집규모: 3개 호실(B505, B507, B508)' }
+            ],
+            curr: [
+              { uid: 'sample_9', done: false, title: '2027년 G7(기술), GX(지역) 정부지원사업 대비 워크숍 모집', detail: '모집기간: 12. 16.(수)~27. 1. 6.(수)\n대상: 경기 남부권 내 예비(초기) 창업자 20명\n신청현황: 18명(G7: 7명, GX: 11명) / 12. 23.(수) 기준' }
+            ],
+            etc: ''
+          }
+        }
+      };
+    }
+
+    function loadWeek() {
+      const raw = localStorage.getItem(getWeekKey(currentMonday));
+      if (raw) {
+        weekData = JSON.parse(raw);
+      } else {
+        weekData = getSampleData();
+        localStorage.setItem(getWeekKey(currentMonday), JSON.stringify(weekData));
+      }
+      renderTabs();
+      renderHeader();
+      renderDeptContent();
+    }
+
+    function renderTabs() {
+      const box = document.getElementById('deptTabs');
+      box.innerHTML = '';
+      DEPTS.forEach(d => {
+        const btn = document.createElement('button');
+        btn.className = `dept-tab ${d.id === activeDeptId ? 'active' : ''}`;
+        btn.innerText = d.sub;
+        btn.onclick = () => {
+          activeDeptId = d.id;
+          renderTabs();
+          renderDeptContent();
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function renderHeader() {
+      const prevMon = new Date(currentMonday); prevMon.setDate(prevMon.getDate() - 7);
+      const prevFri = new Date(currentMonday); prevFri.setDate(prevFri.getDate() - 3);
+      const currFri = new Date(currentMonday); currFri.setDate(currFri.getDate() + 4);
+
+      document.getElementById('weekLabel').innerText = `${currentMonday.getFullYear()}. ${currentMonday.getMonth() + 1}. ${currentMonday.getDate()}.(월) 주`;
+      document.getElementById('docDateText').innerText = `${currentMonday.getFullYear()}.${currentMonday.getMonth() + 1}.${currentMonday.getDate()}.(월)`;
+      document.getElementById('thPrev').innerText = `전주 계획업무 (${fmtShort(prevMon)}~${fmtShort(prevFri)})`;
+      document.getElementById('thCurr').innerText = `금주 계획업무 (${fmtShort(currentMonday)}~${fmtShort(currFri)})`;
+
+      const badge = document.getElementById('statusBadge');
+      const btn = document.getElementById('completeBtn');
+      const sheet = document.getElementById('docSheet');
+      if (weekData.status === 'done') {
+        badge.className = 'status-badge badge-done';
+        badge.innerText = '확정 완료';
+        btn.innerText = '확정 취소';
+        btn.className = 'btn';
+        sheet.classList.add('is-locked');
+      } else {
+        badge.className = 'status-badge badge-draft';
+        badge.innerText = '작성중';
+        btn.innerText = '작성완료';
+        btn.className = 'btn btn-primary';
+        sheet.classList.remove('is-locked');
+      }
+    }
+
+    function renderDeptContent() {
+      const meta = DEPTS.find(d => d.id === activeDeptId);
+      const dept = weekData.depts[activeDeptId];
+      document.getElementById('groupHeader').innerText = meta.group;
+      document.getElementById('subHeaderLeft').innerText = meta.sub;
+      document.getElementById('subHeaderRight').innerText = meta.sub;
+      document.getElementById('pageFooter').innerText = `- ${meta.page} -`;
+
+      renderList('prev', 'prevTaskList', dept.prev);
+      renderList('curr', 'currTaskList', dept.curr);
+      document.getElementById('etcInput').value = dept.etc || '';
+
+      document.querySelectorAll('textarea').forEach(autoResize);
+    }
+
+    function normalizeCell(cell) {
+      if (typeof cell === 'string') {
+        return { text: cell, colspan: 1, rowspan: 1, hidden: false };
+      }
+      return {
+        text: cell.text || '',
+        colspan: cell.colspan || 1,
+        rowspan: cell.rowspan || 1,
+        hidden: !!cell.hidden
+      };
+    }
+
+    function renderList(side, containerId, list) {
+      const box = document.getElementById(containerId);
+      box.innerHTML = '';
+      list.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'task-item';
+
+        let tablesHtml = '';
+        if (item.tables && item.tables.length > 0) {
+          item.tables.forEach((tbl, tIdx) => {
+            const rowsHtml = tbl.map((row, rIdx) => {
+              const tag = rIdx === 0 ? 'th' : 'td';
+              const cellsHtml = row.map((rawCell, cIdx) => {
+                const cell = normalizeCell(rawCell);
+                tbl[rIdx][cIdx] = cell;
+                if (cell.hidden) return '';
+
+                const spanAttrs = [
+                  cell.colspan > 1 ? `colspan="${cell.colspan}"` : '',
+                  cell.rowspan > 1 ? `rowspan="${cell.rowspan}"` : ''
+                ].filter(Boolean).join(' ');
+
+                const canMergeRight = cIdx + cell.colspan < row.length;
+                const canMergeDown = rIdx + cell.rowspan < tbl.length;
+                const isMerged = cell.colspan > 1 || cell.rowspan > 1;
+
+                return `
+                  <${tag} ${spanAttrs}>
+                    <input type="text" value="${escapeHtml(cell.text)}" placeholder="${rIdx === 0 ? '항목' : '내용'}"
+                      oninput="updateTableCell('${side}', ${idx}, ${tIdx}, ${rIdx}, ${cIdx}, this.value)" />
+                    <div class="cell-tools">
+                      ${canMergeRight ? `<button class="cell-tool-btn" title="오른쪽 셀과 병합" onclick="mergeRight('${side}', ${idx}, ${tIdx}, ${rIdx}, ${cIdx})">→합</button>` : ''}
+                      ${canMergeDown ? `<button class="cell-tool-btn" title="아래 셀과 병합" onclick="mergeDown('${side}', ${idx}, ${tIdx}, ${rIdx}, ${cIdx})">↓합</button>` : ''}
+                      ${isMerged ? `<button class="cell-tool-btn" title="병합 해제(분할)" onclick="unmergeCell('${side}', ${idx}, ${tIdx}, ${rIdx}, ${cIdx})">분할</button>` : ''}
+                    </div>
+                  </${tag}>
+                `;
+              }).join('');
+              return `<tr>${cellsHtml}</tr>`;
+            }).join('');
+
+            tablesHtml += `
+              <div class="inner-table-wrap">
+                <table class="inner-table">${rowsHtml}</table>
+                <div class="table-ctrl-bar">
+                  <button class="mini-btn" onclick="addTableRow('${side}', ${idx}, ${tIdx})">+ 행</button>
+                  <button class="mini-btn" onclick="addTableCol('${side}', ${idx}, ${tIdx})">+ 열</button>
+                  <button class="mini-btn del" onclick="removeTable('${side}', ${idx}, ${tIdx})">표 삭제</button>
+                </div>
+              </div>
+            `;
+          });
+        }
+
+        div.innerHTML = `
+          <div class="task-actions">
+            <button class="mini-btn" onclick="addTableToTask('${side}', ${idx})">+ 표</button>
+            ${side === 'prev' ? `<button class="mini-btn" onclick="copyToCurr(${idx})">금주로 →</button>` : ''}
+            <button class="mini-btn del" onclick="removeTask('${side}', ${idx})">삭제</button>
+          </div>
+          <div class="task-header">
+            ${side === 'prev' ? `<input type="checkbox" class="task-check" ${item.done ? 'checked' : ''} onchange="toggleDone('${side}', ${idx}, this.checked)" />` : ''}
+            <span class="task-num">${idx + 1}.</span>
+            <textarea class="task-title-input" rows="1" placeholder="업무 제목 입력" oninput="autoResize(this); updateField('${side}', ${idx}, 'title', this.value)">${escapeHtml(item.title)}</textarea>
+          </div>
+          <div class="task-detail-box">
+            <textarea class="task-detail-input" rows="2" placeholder="세부 내용 입력 (줄바꿈 가능)" oninput="autoResize(this); updateField('${side}', ${idx}, 'detail', this.value)">${escapeHtml(item.detail)}</textarea>
+          </div>
+          ${tablesHtml}
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function addTableToTask(side, idx) {
+      const item = weekData.depts[activeDeptId][side][idx];
+      if (!item.tables) item.tables = [];
+      item.tables.push([
+        [normalizeCell('구분'), normalizeCell('내용'), normalizeCell('기간')],
+        [normalizeCell(''), normalizeCell(''), normalizeCell('')]
+      ]);
+      renderDeptContent();
+      scheduleSave();
+    }
+
+    function updateTableCell(side, idx, tIdx, rIdx, cIdx, val) {
+      const cell = normalizeCell(weekData.depts[activeDeptId][side][idx].tables[tIdx][rIdx][cIdx]);
+      cell.text = val;
+      weekData.depts[activeDeptId][side][idx].tables[tIdx][rIdx][cIdx] = cell;
+      scheduleSave();
+    }
+
+    function mergeRight(side, idx, tIdx, rIdx, cIdx) {
+      const tbl = weekData.depts[activeDeptId][side][idx].tables[tIdx];
+      const cell = tbl[rIdx][cIdx];
+      const targetCol = cIdx + cell.colspan;
+      if (targetCol >= tbl[rIdx].length) return;
+      const rightCell = tbl[rIdx][targetCol];
+      if (rightCell.hidden || rightCell.rowspan !== cell.rowspan) {
+        alert('행 높이가 같은 인접 셀만 병합할 수 있습니다.');
+        return;
+      }
+      cell.text = [cell.text, rightCell.text].filter(Boolean).join(' ');
+      cell.colspan += rightCell.colspan;
+      for (let r = rIdx; r < rIdx + cell.rowspan; r++) {
+        for (let c = targetCol; c < targetCol + rightCell.colspan; c++) {
+          tbl[r][c].hidden = true;
+          tbl[r][c].colspan = 1;
+          tbl[r][c].rowspan = 1;
+        }
+      }
+      renderDeptContent();
+      scheduleSave();
+    }
+
+    function mergeDown(side, idx, tIdx, rIdx, cIdx) {
+      const tbl = weekData.depts[activeDeptId][side][idx].tables[tIdx];
+      const cell = tbl[rIdx][cIdx];
+      const targetRow = rIdx + cell.rowspan;
+      if (targetRow >= tbl.length) return;
+      const downCell = tbl[targetRow][cIdx];
+      if (downCell.hidden || downCell.colspan !== cell.colspan) {
+        alert('열 너비가 같은 인접 셀만 병합할 수 있습니다.');
+        return;
+      }
+      cell.text = [cell.text, downCell.text].filter(Boolean).join(' ');
+      cell.rowspan += downCell.rowspan;
+      for (let r = targetRow; r < targetRow + downCell.rowspan; r++) {
+        for (let c = cIdx; c < cIdx + cell.colspan; c++) {
+          tbl[r][c].hidden = true;
+          tbl[r][c].colspan = 1;
+          tbl[r][c].rowspan = 1;
+        }
+      }
+      renderDeptContent();
+      scheduleSave();
+    }
+
+    function unmergeCell(side, idx, tIdx, rIdx, cIdx) {
+      const tbl = weekData.depts[activeDeptId][side][idx].tables[tIdx];
+      const cell = tbl[rIdx][cIdx];
+      for (let r = rIdx; r < rIdx + cell.rowspan; r++) {
+        for (let c = cIdx; c < cIdx + cell.colspan; c++) {
+          if (r === rIdx && c === cIdx) continue;
+          tbl[r][c].hidden = false;
+          tbl[r][c].colspan = 1;
+          tbl[r][c].rowspan = 1;
+        }
+      }
+      cell.colspan = 1;
+      cell.rowspan = 1;
+      renderDeptContent();
+      scheduleSave();
+    }
+
+    function addTableRow(side, idx, tIdx) {
+      const tbl = weekData.depts[activeDeptId][side][idx].tables[tIdx];
+      const colCount = tbl[0].length;
+      tbl.push(Array.from({ length: colCount }, () => normalizeCell('')));
+      renderDeptContent();
+      scheduleSave();
+    }
+
+    function addTableCol(side, idx, tIdx) {
+      const tbl = weekData.depts[activeDeptId][side][idx].tables[tIdx];
+      tbl.forEach((row, rIdx) => row.push(normalizeCell(rIdx === 0 ? '비고' : '')));
+      renderDeptContent();
+      scheduleSave();
+    }
+
+    function removeTable(side, idx, tIdx) {
+      if (!confirm('이 표를 삭제할까요?')) return;
+      weekData.depts[activeDeptId][side][idx].tables.splice(tIdx, 1);
+      renderDeptContent();
+      scheduleSave();
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+    }
+    function scheduleSave() {
+      const el = document.getElementById('saveStatus');
+      el.innerText = '저장 중...';
+      el.classList.add('saving');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        localStorage.setItem(getWeekKey(currentMonday), JSON.stringify(weekData));
+        el.innerText = '저장됨';
+        el.classList.remove('saving');
+      }, 1000);
+    }
+
+    function updateField(side, idx, field, val) {
+      weekData.depts[activeDeptId][side][idx][field] = val;
+      scheduleSave();
+    }
+    function updateEtc(val) {
+      weekData.depts[activeDeptId].etc = val;
+      scheduleSave();
+    }
+
+    // 체크 시 금주로 복사, 체크 해제 시 복사된 항목만 삭제
+    function toggleDone(side, idx, checked) {
+      const dept = weekData.depts[activeDeptId];
+      const item = dept[side][idx];
+      item.done = checked;
+
+      if (side === 'prev') {
+        if (!item.uid) item.uid = getUid();
+        if (checked) {
+          const exists = dept.curr.some(c => c.copiedFrom === item.uid);
+          if (!exists) {
+            const clone = JSON.parse(JSON.stringify(item));
+            clone.done = false;
+            clone.copiedFrom = item.uid;
+            delete clone.uid;
+            dept.curr.push(clone);
+          }
+        } else {
+          dept.curr = dept.curr.filter(c => c.copiedFrom !== item.uid);
+        }
+        renderDeptContent();
+      }
+      scheduleSave();
+    }
+
+    function addTask(side) {
+      weekData.depts[activeDeptId][side].push({ uid: getUid(), done: false, title: '', detail: '' });
+      renderDeptContent();
+      scheduleSave();
+    }
+    function removeTask(side, idx) {
+      weekData.depts[activeDeptId][side].splice(idx, 1);
+      renderDeptContent();
+      scheduleSave();
+    }
+    function copyToCurr(idx) {
+      const src = weekData.depts[activeDeptId].prev[idx];
+      const clone = JSON.parse(JSON.stringify(src));
+      clone.done = false;
+      clone.uid = getUid();
+      delete clone.copiedFrom;
+      weekData.depts[activeDeptId].curr.push(clone);
+      renderDeptContent();
+      scheduleSave();
+    }
+    function copyPrevWeek() {
+      const prevMon = new Date(currentMonday);
+      prevMon.setDate(prevMon.getDate() - 7);
+      const raw = localStorage.getItem(getWeekKey(prevMon));
+      if (!raw) {
+        alert('이전 주차에 저장된 데이터가 없습니다.');
+        return;
+      }
+      const prevAll = JSON.parse(raw);
+      const prevCurr = prevAll.depts[activeDeptId]?.curr || [];
+      if (!prevCurr.length) {
+        alert('이전 주차의 금주 계획업무가 비어 있습니다.');
+        return;
+      }
+      if (confirm('이전 주차의 [금주 계획업무]를 [전주 계획업무]로 불러올까요?')) {
+        weekData.depts[activeDeptId].prev = prevCurr.map(t => {
+          const clone = JSON.parse(JSON.stringify(t));
+          clone.done = false;
+          clone.uid = getUid();
+          delete clone.copiedFrom;
+          return clone;
+        });
+        renderDeptContent();
+        scheduleSave();
+      }
+    }
+    function toggleComplete() {
+      weekData.status = weekData.status === 'done' ? 'draft' : 'done';
+      renderHeader();
+      scheduleSave();
+    }
+    function changeWeek(days) {
+      currentMonday.setDate(currentMonday.getDate() + days);
+      loadWeek();
+    }
+    function goTodayWeek() {
+      const d = new Date();
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      currentMonday = new Date(d.setDate(diff));
+      loadWeek();
+    }
+
+    // --- HWPX 통합 변환 및 다운로드 ---
+    function xmlEsc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function extractStyleRefs(pXml) {
+      const paraPr = (pXml.match(/paraPrIDRef="(\d+)"/) || [])[1] || '0';
+      const styleId = (pXml.match(/styleIDRef="(\d+)"/) || [])[1] || '0';
+      const charPr = (pXml.match(/charPrIDRef="(\d+)"/) || [])[1] || '0';
+      return { paraPr, styleId, charPr };
+    }
+
+    function makeHpPara(text, paraPr = '0', charPr = '0', styleId = '0') {
+      return `<hp:p paraPrIDRef="${paraPr}" styleIDRef="${styleId}" pageBreak="0" columnBreak="0" merged="0">
+        <hp:run charPrIDRef="${charPr}"><hp:t>${xmlEsc(text)}</hp:t></hp:run>
+      </hp:p>`;
+    }
+
+    function makeHpTable(tbl, refs = { paraPr: '0', styleId: '0', charPr: '0' }) {
+      if (!tbl || !tbl.length) return '';
+      const rowCnt = tbl.length;
+      const colCnt = tbl[0].length;
+      const cellWidth = Math.floor(24000 / colCnt);
+
+      let rowsXml = '';
+      for (let r = 0; r < rowCnt; r++) {
+        let cellsXml = '';
+        for (let c = 0; c < colCnt; c++) {
+          const cell = normalizeCell(tbl[r][c]);
+          if (cell.hidden) continue;
+          cellsXml += `
+            <hp:tc borderFillIDRef="1" header="${r === 0 ? 1 : 0}" hasMargin="0" protect="0" editable="0" dirty="0">
+              <hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">
+                ${makeHpPara(cell.text, refs.paraPr, refs.charPr, refs.styleId)}
+              </hp:subList>
+              <hp:cellAddr colAddr="${c}" rowAddr="${r}"/>
+              <hp:cellSpan colSpan="${cell.colspan}" rowSpan="${cell.rowspan}"/>
+              <hp:cellSz width="${cellWidth * cell.colspan}" height="1800"/>
+              <hp:cellMargin left="200" right="200" top="100" bottom="100"/>
+            </hp:tc>`;
+        }
+        rowsXml += `<hp:tr>${cellsXml}</hp:tr>`;
+      }
+
+      return `<hp:p paraPrIDRef="${refs.paraPr}" styleIDRef="${refs.styleId}" pageBreak="0" columnBreak="0" merged="0">
+        <hp:run charPrIDRef="${refs.charPr}">
+          <hp:tbl id="${Date.now() + Math.floor(Math.random() * 100000)}" zOrder="0" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="${rowCnt}" colCnt="${colCnt}" cellSpacing="0" borderFillIDRef="1" noAdjust="0">
+            <hp:sz width="24000" widthRelTo="ABSOLUTE" height="${rowCnt * 1800}" heightRelTo="ABSOLUTE" protect="0"/>
+            ${rowsXml}
+          </hp:tbl>
+        </hp:run>
+      </hp:p>`;
+    }
+
+    function createBoldCharStyle(headerXml, baseCharPrId) {
+      let updatedHeader = headerXml;
+      let boldCharPrId = baseCharPrId;
+
+      const charPrRegex = new RegExp(`<hh:charPr\\b[^>]*id="${baseCharPrId}"[\\s\\S]*?<\\/hh:charPr>`);
+      const charMatch = updatedHeader.match(charPrRegex);
+      if (charMatch) {
+        const allCharIds = [...updatedHeader.matchAll(/<hh:charPr\b[^>]*id="(\d+)"/g)].map(m => Number(m[1]));
+        const newCharId = Math.max(...allCharIds, 0) + 1;
+        let newCharPr = charMatch[0].replace(`id="${baseCharPrId}"`, `id="${newCharId}"`);
+        if (!newCharPr.includes('<hh:bold')) {
+          newCharPr = newCharPr.replace('</hh:charPr>', '<hh:bold/></hh:charPr>');
+        }
+        updatedHeader = updatedHeader.replace('</hh:charProperties>', `${newCharPr}</hh:charProperties>`);
+        updatedHeader = updatedHeader.replace(/(<hh:charProperties[^>]*itemCnt=")(\d+)(")/, (_, a, cnt, b) => `${a}${Number(cnt) + 1}${b}`);
+        boldCharPrId = String(newCharId);
+      }
+
+      return { headerXml: updatedHeader, boldCharPrId };
+    }
+
+    function buildSideXml(list, refs, boldCharPrId) {
+      if (!list || !list.length) return makeHpPara('', refs.paraPr, refs.charPr, refs.styleId);
+      const titleCharPr = boldCharPrId || refs.charPr;
+
+      return list.map((item, idx) => {
+        let xml = makeHpPara(`${idx + 1}. ${item.title || ''}`, refs.paraPr, titleCharPr, refs.styleId);
+
+        if (item.detail) {
+          item.detail.split('\n').forEach(line => {
+            xml += makeHpPara(`  ${line}`, refs.paraPr, refs.charPr, refs.styleId);
+          });
+        }
+        if (item.tables && item.tables.length) {
+          item.tables.forEach(tbl => {
+            xml += makeHpTable(tbl, refs);
+          });
+        }
+        return xml;
+      }).join('\n');
+    }
+
+    function buildCheckXml(list, refs) {
+      if (!list || !list.length) return makeHpPara('', refs.paraPr, refs.charPr, refs.styleId);
+      const lines = [];
+      list.forEach(item => {
+        lines.push(makeHpPara(item.done ? '✓' : '', refs.paraPr, refs.charPr, refs.styleId));
+        if (item.detail) {
+          item.detail.split('\n').forEach(() => {
+            lines.push(makeHpPara('', refs.paraPr, refs.charPr, refs.styleId));
+          });
+        }
+        if (item.tables && item.tables.length) {
+          item.tables.forEach(tbl => {
+            tbl.forEach(() => lines.push(makeHpPara('', refs.paraPr, refs.charPr, refs.styleId)));
+          });
+        }
+      });
+      return lines.join('\n');
+    }
+
+    function buildCombinedEtcXml(refs, boldCharPrId) {
+      const blocks = DEPTS
+        .map(d => ({ name: d.sub, text: (weekData.depts[d.id]?.etc || '').trim() }))
+        .filter(item => item.text.length > 0);
+
+      if (!blocks.length) return makeHpPara('', refs.paraPr, refs.charPr, refs.styleId);
+
+      const parts = [];
+      blocks.forEach(b => {
+        parts.push(makeHpPara(`[${b.name}]`, refs.paraPr, boldCharPrId || refs.charPr, refs.styleId));
+        b.text.split('\n').forEach(line => {
+          parts.push(makeHpPara(line, refs.paraPr, refs.charPr, refs.styleId));
+        });
+      });
+      return parts.join('\n');
+    }
+
+    function replaceMarkerParagraph(xml, marker, list, headerObj, customBuilder = null) {
+      const escaped = marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`<hp:p\\b[^>]*>(?:(?!<\\/hp:p>)[\\s\\S])*?${escaped}(?:(?!<\\/hp:p>)[\\s\\S])*?<\\/hp:p>`);
+      return xml.replace(regex, (matchedP) => {
+        const refs = extractStyleRefs(matchedP);
+        const boldInfo = createBoldCharStyle(headerObj.xml, refs.charPr);
+        headerObj.xml = boldInfo.headerXml;
+        if (customBuilder) return customBuilder(refs, boldInfo.boldCharPrId);
+        return buildSideXml(list, refs, boldInfo.boldCharPrId);
+      });
+    }
+
+    async function handleHwpxTemplate(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      cachedHwpxBuffer = await file.arrayBuffer();
+      e.target.value = '';
+      await generateAndDownloadHwpx(cachedHwpxBuffer);
+    }
+
+    async function exportHwpx() {
+      if (cachedHwpxBuffer) {
+        await generateAndDownloadHwpx(cachedHwpxBuffer);
+        return;
+      }
+      if (location.protocol.startsWith('http')) {
+        try {
+          const res = await fetch('weekly_form.hwpx');
+          if (res.ok) {
+            cachedHwpxBuffer = await res.arrayBuffer();
+            await generateAndDownloadHwpx(cachedHwpxBuffer);
+            return;
+          }
+        } catch (err) {
+          console.warn('자동 템플릿 로드 실패:', err);
+        }
+      }
+      alert('로컬 테스트 환경에서는 원본 weekly_form.hwpx 양식 파일을 한 번 선택해주세요.');
+      document.getElementById('hwpxTemplateInput').click();
+    }
+
+    async function generateAndDownloadHwpx(arrayBuffer) {
+      const zip = await JSZip.loadAsync(arrayBuffer);
+      const sectionPath = 'Contents/section0.xml';
+      const headerPath = 'Contents/header.xml';
+
+      let xml = await zip.file(sectionPath).async('string');
+      const headerObj = { xml: await zip.file(headerPath).async('string') };
+
+      const prevMon = new Date(currentMonday); prevMon.setDate(prevMon.getDate() - 7);
+      const prevFri = new Date(currentMonday); prevFri.setDate(prevFri.getDate() - 3);
+      const currFri = new Date(currentMonday); currFri.setDate(currFri.getDate() + 4);
+
+      // 전체 공통 마커 치환
+      xml = xml.replaceAll('{{작성일}}', `${currentMonday.getFullYear()}.${currentMonday.getMonth() + 1}.${currentMonday.getDate()}.(월)`);
+      xml = xml.replaceAll('{{전주기간}}', `${fmtShort(prevMon)}~${fmtShort(prevFri)}`);
+      xml = xml.replaceAll('{{금주기간}}', `${fmtShort(currentMonday)}~${fmtShort(currFri)}`);
+
+      // 4개 부서를 1~4페이지 순서대로 치환
+      DEPTS.forEach(meta => {
+        const dept = weekData.depts[meta.id] || { prev: [], curr: [], etc: '' };
+        xml = xml.replace('{{부서명}}', xmlEsc(meta.sub));
+        xml = xml.replace('{{부서명}}', xmlEsc(meta.sub));
+        xml = replaceMarkerParagraph(xml, '{{전주체크}}', dept.prev, headerObj, (refs) => buildCheckXml(dept.prev, refs));
+        xml = replaceMarkerParagraph(xml, '{{전주내용}}', dept.prev, headerObj);
+        xml = replaceMarkerParagraph(xml, '{{금주내용}}', dept.curr, headerObj);
+      });
+
+      // 4쪽 기타사항 칸에 4개 부서 내용 종합
+      xml = replaceMarkerParagraph(xml, '{{기타사항}}', null, headerObj, buildCombinedEtcXml);
+
+      zip.file(sectionPath, xml);
+      zip.file(headerPath, headerObj.xml);
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const fileName = `주간업무계획_통합_${fmtKey(currentMonday)}.hwpx`;
+
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    loadWeek();
+  </script>
+</body>
+</html>
