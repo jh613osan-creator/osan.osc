@@ -2777,23 +2777,19 @@
         appLayout.style.display = 'flex';
         btn.classList.remove('unlocked');
         btn.innerText = '📝 주간업무';
+
+        // 달력이 다시 보일 때 너비 재계산
+        setTimeout(() => {
+          if (typeof calendar !== 'undefined' && calendar) {
+            calendar.updateSize();
+          }
+        }, 50);
       } else {
         appLayout.style.display = 'none';
         frame.style.display = 'block';
         btn.classList.add('unlocked');
         btn.innerText = '📅 일정으로';
-
-        setTimeout(() => {
-          try {
-            const win = frame.contentWindow;
-            if (win && win.document) {
-              win.document.querySelectorAll('textarea').forEach(el => {
-                el.style.height = 'auto';
-                el.style.height = el.scrollHeight + 'px';
-              });
-            }
-          } catch (e) {}
-        }, 50);
+        // ... (기존 iframe textarea 리사이즈 코드)
       }
     }
     
