@@ -436,7 +436,7 @@
     <div class="toolbar">
       <div class="toolbar-group">
         <button class="btn" onclick="changeMonth(-1)">◀</button>
-        <div class="month-label" id="monthLabel">2027년 1월</div>
+        <div class="month-label" id="monthLabel">2027. 1.</div>
         <button class="btn" onclick="changeMonth(1)">▶</button>
         <button class="btn btn-sm" onclick="goThisMonth()">이번 달</button>
         <span class="save-status" id="saveStatus">로컬 저장됨</span>
@@ -445,8 +445,8 @@
         <button class="btn" onclick="printAllWeeks()">미리보기 · 인쇄</button>
         <button class="btn" onclick="exportMonthlyHwpx()">한글(.hwpx) 파일</button>
         <input type="file" id="hwpxTemplateInput" accept=".hwpx" style="display:none;" onchange="handleHwpxTemplate(event)" />
-        <button class="btn btn-accent" onclick="saveCurrentMonth(true)">임시저장</button>
-        <button class="btn btn-primary" id="adminConfigBtn" onclick="openConfigModal()">🔒 서식 설정</button>
+        <button class="btn" onclick="saveCurrentMonth(true)">임시저장</button>
+        <button class="btn" id="adminConfigBtn" onclick="openConfigModal()">🔒 서식 설정</button>
         <button class="btn" id="lockToggleBtn" onclick="toggleMonthLock()">🔒 마감</button>
       </div>
     </div>
@@ -1038,7 +1038,7 @@
       const weeks = monthData.configs[currentGroup].weeks || [];
       if (currentWeekIdx >= weeks.length) currentWeekIdx = Math.max(0, weeks.length - 1);
 
-      document.getElementById('monthLabel').textContent = `${currentYear}년 ${currentMonth}월`;
+      document.getElementById('monthLabel').textContent = `${currentYear}. ${currentMonth}.`;
       document.getElementById('docTitle').textContent = `[${groupMeta.label}] ${currentYear}년 ${currentMonth}월중 계획표`;
 
       // 주차 선택 알약 버튼

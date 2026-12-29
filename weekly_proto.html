@@ -68,6 +68,12 @@
     }
     .btn-ghost:hover { background: #e7f5ff; }
 
+    .btn-warn {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+
     .week-label {
       font-weight: 700;
       font-size: 0.96em;
@@ -507,7 +513,7 @@
         <button class="btn" onclick="exportHwpx()">한글(.hwpx) 파일</button>
         <input type="file" id="hwpxTemplateInput" accept=".hwpx" style="display:none;" onchange="handleHwpxTemplate(event)" />
         <button id="tempSaveBtn" class="btn" onclick="saveCurrentDept()">임시저장</button>
-        <button id="adminConfirmBtn" class="btn btn-admin" onclick="toggleAdminConfirm()">🔒 관리자 확인</button>
+        <button id="adminConfirmBtn" class="btn" onclick="toggleAdminConfirm()">🔒 마감</button>
       </div>
     </div>
 
@@ -801,8 +807,8 @@
       }
 
       const isAllLocked = DEPTS.every(d => weekData.depts[d.id]?.status === 'confirmed');
-      adminBtn.innerText = isAllLocked ? '🔓 전체 확인 해제' : '🔒 전체 관리자 확인';
-
+      adminBtn.innerText = isAllLocked ? '🔓 마감 해제' : '🔒 마감';
+      adminBtn.classList.toggle('btn-warn', isAllLocked);
       renderMemberCheckBar();
     }
 
@@ -839,7 +845,7 @@
         lockMsg.innerText = '마감됨 (수정 불가)';
         bar.appendChild(lockMsg);
       }
-      
+
     }
 
     function toggleMemberDone(name) {
