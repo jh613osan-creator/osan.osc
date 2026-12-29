@@ -832,6 +832,14 @@
         btn.onclick = () => toggleMemberDone(name);
         bar.appendChild(btn);
       });
+
+      if (isLocked) {
+        const lockMsg = document.createElement('span');
+        lockMsg.style.cssText = 'margin-left:auto; color:#b91c1c; font-weight:700; font-size:13px;';
+        lockMsg.innerText = '마감됨 (수정 불가)';
+        bar.appendChild(lockMsg);
+      }
+      
     }
 
     function toggleMemberDone(name) {
