@@ -203,26 +203,28 @@
       table-layout: fixed;
     }
     .weekly-table th {
-      background: #ffffff;
-      color: #000000;
+      background: #1f5966;
+      color: #ffffff;
       padding: 9px 10px;
-      font-size: 14px;
+      font-size: 21.28px;
       font-weight: bold;
       border: 1px solid #000000;
       text-align: center;
     }
     .group-header-row td {
-      background: #f1f5f9;
+      background: #ffff99;
+      color: #000000;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 19.95px;
       padding: 6px 10px;
       border: 1px solid #000000;
       text-align: center;
     }
     .sub-header-row td {
-      background: #f8fafc;
+      background: #ffffff;
+      color: #0000ff;
       font-weight: bold;
-      font-size: 13px;
+      font-size: 15.96px;
       padding: 6px 10px;
       border: 1px solid #000000;
       text-align: center;
@@ -272,7 +274,7 @@
       border: none;
       background: transparent;
       font-family: "굴림", Gulim, sans-serif;
-      font-size: 13.5px;
+      font-size: 14.63px;
       font-weight: bold;
       color: #000000;
       outline: none;
@@ -462,7 +464,10 @@
     }
 
     @media print {
-      body { background: #ffffff; padding: 0; }
+      body { background: #ffffff;
+        padding: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact; }
       .toolbar, .dept-tabs, .doc-hint, .task-actions, .add-task-btn, .btn-load-prev, .table-ctrl-bar, .cell-tools, .member-check-bar, #docSheet {
         display: none !important;
       }
