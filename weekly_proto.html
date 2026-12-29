@@ -457,10 +457,31 @@
       color: #0f172a;
     }
 
+    .print-only {
+      display: none;
+    }
+
     @media print {
       body { background: #ffffff; padding: 0; }
-      .toolbar, .dept-tabs, .doc-hint, .task-actions, .add-task-btn, .btn-load-prev, .table-ctrl-bar, .cell-tools, .member-check-bar { display: none !important; }
-      .doc-sheet { border: none; box-shadow: none; padding: 10px 0; }
+      .toolbar, .dept-tabs, .doc-hint, .task-actions, .add-task-btn, .btn-load-prev, .table-ctrl-bar, .cell-tools, .member-check-bar, #docSheet {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-page {
+        page-break-after: always;
+        break-after: page;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .print-page .doc-sheet {
+        border: none;
+        box-shadow: none;
+        padding: 10px 0;
+      }
     }
   </style>
 </head>
@@ -477,7 +498,7 @@
         <span id="saveStatus" class="save-status">저장됨</span>
       </div>
       <div class="toolbar-right">
-        <button class="btn" onclick="window.print()">미리보기 · 인쇄</button>
+        <button class="btn" onclick="printAllDepts()">미리보기 · 인쇄</button>
         <button class="btn" onclick="exportHwpx()">한글(.hwpx) 파일</button>
         <input type="file" id="hwpxTemplateInput" accept=".hwpx" style="display:none;" onchange="handleHwpxTemplate(event)" />
         <button id="tempSaveBtn" class="btn" onclick="saveCurrentDept()">임시저장</button>
@@ -536,8 +557,9 @@
 
       <div class="page-footer" id="pageFooter">- 1/4p -</div>
     </div>
+    <div id="printAllContainer" class="print-only"></div>
   </div>
-
+    
   <script>
     const DEPTS = [
       { id: 'welfare', group: '학생취업처', sub: '■ 학생지원(학생복지·진로취업)', page: '1/4p' },
@@ -578,6 +600,106 @@
           startup: { status: 'draft', prev: [], curr: [], etc: '', checkedBy: [] }
         }
       };
+    }
+
+    function buildPrintTaskHtml(side, list) {
+      if (!list || !list.length) return '';
+      return list.map((item, idx) => {
+        const checkMark = side === 'prev' ? (item.done ? '☑ ' : '☐ ') : '';
+        const detailHtml = item.detail
+          ? `<div style="padding-left:18px; margin-top:3px; font-size:12.5px; line-height:1.5; white-space:pre-wrap;">${escapeHtml(item.detail)}</div>`
+          : '';
+
+        let tablesHtml = '';
+        if (item.tables && item.tables.length) {
+          tablesHtml = item.tables.map(tbl => {
+            const rowsHtml = tbl.map((row, rIdx) => {
+              const tag = rIdx === 0 ? 'th' : 'td';
+              const cellsHtml = row.map(rawCell => {
+                const cell = normalizeCell(rawCell);
+                if (cell.hidden) return '';
+                const spans = [
+                  cell.colspan > 1 ? `colspan="${cell.colspan}"` : '',
+                  cell.rowspan > 1 ? `rowspan="${cell.rowspan}"` : ''
+                ].filter(Boolean).join(' ');
+                return `<${tag} ${spans}>${escapeHtml(cell.text)}</${tag}>`;
+              }).join('');
+              return `<tr>${cellsHtml}</tr>`;
+            }).join('');
+            return `<div class="inner-table-wrap"><table class="inner-table">${rowsHtml}</table></div>`;
+          }).join('');
+        }
+
+        return `
+          <div style="margin-bottom:12px;">
+            <div style="font-size:13.5px; font-weight:bold; line-height:1.45;">
+              ${checkMark}${idx + 1}. ${escapeHtml(item.title || '')}
+            </div>
+            ${detailHtml}
+            ${tablesHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function printAllDepts() {
+      // 인쇄 직전에 시트에서 다른 부서 최신 내용도 같이 불러옴
+      try {
+        await loadWeek();
+      } catch (err) {
+        console.warn('최신 데이터 동기화 실패, 현재 화면 기준으로 인쇄:', err);
+      }
+
+      const prevMon = new Date(currentMonday); prevMon.setDate(prevMon.getDate() - 7);
+      const prevFri = new Date(currentMonday); prevFri.setDate(prevFri.getDate() - 3);
+      const currFri = new Date(currentMonday); currFri.setDate(currFri.getDate() + 4);
+
+      const docDate = `${currentMonday.getFullYear()}.${currentMonday.getMonth() + 1}.${currentMonday.getDate()}.(월)`;
+      const prevRange = `전주 계획업무 (${fmtShort(prevMon)}~${fmtShort(prevFri)})`;
+      const currRange = `금주 계획업무 (${fmtShort(currentMonday)}~${fmtShort(currFri)})`;
+
+      const container = document.getElementById('printAllContainer');
+      container.innerHTML = DEPTS.map(meta => {
+        const dept = weekData.depts[meta.id] || { prev: [], curr: [], etc: '' };
+        return `
+          <div class="print-page">
+            <div class="doc-sheet">
+              <h1 class="doc-title">학생취업처(취창업지원단) 주간 업무계획</h1>
+              <div class="doc-meta-row" style="justify-content:flex-end;">
+                <div style="font-weight:bold;">${docDate}</div>
+              </div>
+              <table class="weekly-table">
+                <thead>
+                  <tr>
+                    <th>${prevRange}</th>
+                    <th>${currRange}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="group-header-row"><td colspan="2">${meta.group}</td></tr>
+                  <tr class="sub-header-row">
+                    <td>${meta.sub}</td>
+                    <td>${meta.sub}</td>
+                  </tr>
+                  <tr>
+                    <td class="content-cell">${buildPrintTaskHtml('prev', dept.prev)}</td>
+                    <td class="content-cell">${buildPrintTaskHtml('curr', dept.curr)}</td>
+                  </tr>
+                  <tr class="etc-row">
+                    <td colspan="2">
+                      <div class="etc-label">기타사항</div>
+                      <div style="font-size:12.5px; line-height:1.5; min-height:44px; white-space:pre-wrap;">${escapeHtml(dept.etc || '')}</div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="page-footer">- ${meta.page} -</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      window.print();
     }
 
     async function loadWeek() {
