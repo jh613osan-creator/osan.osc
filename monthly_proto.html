@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>월간 업무계획표</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Malgun Gothic', '맑은 고딕', -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* 상단 툴바 */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .month-label {
+      font-size: 16px;
+      font-weight: 700;
+      min-width: 130px;
+      text-align: center;
+      color: #0f172a;
+    }
+    .btn {
+      padding: 7px 13px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: #1e293b;
+      color: #ffffff;
+      border-color: #1e293b;
+    }
+    .btn-primary:hover { background: #334155; }
+    .btn-accent {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+    .btn-accent:hover { background: #115e59; }
+    .btn-warn {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #f59e0b;
+    }
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .status-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .save-status {
+      font-size: 12px;
+      color: #0f766e;
+      font-weight: 600;
+    }
+
+    /* 부서 그룹 탭 */
+    .dept-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .dept-tab {
+      padding: 9px 18px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+    .dept-tab.active {
+      background: #0f5132;
+      color: #ffffff;
+      border-color: #0f5132;
+    }
+
+    /* 문서 시트 */
+    .doc-sheet {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 28px 30px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+    .doc-title {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      margin-bottom: 14px;
+      color: #000000;
+    }
+    .week-jump-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .week-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .week-pill {
+      padding: 5px 11px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+    .week-pill.active {
+      background: #1e293b;
+      color: #ffffff;
+      border-color: #1e293b;
+    }
+    .doc-hint {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    /* 월간 표 (원본 양식 비율 & 색감 반영) */
+    .monthly-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 2px solid #000000;
+    }
+    .monthly-table th {
+      background: #ffffcc;
+      color: #000000;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border: 1px solid #000000;
+      text-align: center;
+    }
+    .monthly-table td {
+      border: 1px solid #000000;
+      vertical-align: top;
+      padding: 8px;
+      font-size: 13px;
+    }
+    .col-week { width: 7%; }
+    .col-date { width: 15%; }
+    .col-sub { width: 13%; }
+    .col-main { width: 53%; }
+    .col-note { width: 12%; }
+
+    .cell-week {
+      text-align: center;
+      vertical-align: middle !important;
+      font-weight: 700;
+      font-size: 13px;
+      white-space: pre-line;
+      line-height: 1.45;
+      background: #fafafa;
+    }
+    .cell-date {
+      text-align: center;
+      vertical-align: middle !important;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: pre-line;
+      line-height: 1.45;
+    }
+    .cell-sub {
+      text-align: center;
+      vertical-align: middle !important;
+      font-size: 12.5px;
+      font-weight: 700;
+      word-break: keep-all;
+      line-height: 1.4;
+      color: #0f172a;
+    }
+    .sub-row-divider td {
+      border-top: 1px dotted #475569 !important;
+    }
+    .sub-row-first td {
+      border-top: 1px solid #000000 !important;
+    }
+
+    /* 항목 카드 */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .task-item {
+      position: relative;
+      padding: 4px 4px 4px 2px;
+      border-radius: 4px;
+    }
+    .task-item:hover {
+      background: #f8fafc;
+    }
+    .task-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+    }
+    .task-num {
+      font-weight: 700;
+      font-size: 13px;
+      padding-top: 2px;
+      min-width: 18px;
+    }
+    .task-title-input, .task-detail-input, .note-textarea {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      font-family: inherit;
+      resize: none;
+      overflow: hidden;
+      outline: none;
+      border-radius: 4px;
+    }
+    .task-title-input {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      padding: 2px 4px;
+    }
+    .task-detail-input {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #1e293b;
+      padding: 2px 4px 2px 22px;
+      margin-top: 2px;
+    }
+    .note-textarea {
+      font-size: 12px;
+      line-height: 1.45;
+      min-height: 90px;
+      padding: 2px 4px;
+    }
+    .task-title-input:focus, .task-detail-input:focus, .note-textarea:focus {
+      border-color: #94a3b8;
+      background: #ffffff;
+    }
+    .task-actions {
+      display: none;
+      position: absolute;
+      right: 2px;
+      top: 2px;
+      gap: 2px;
+      background: rgba(255,255,255,0.92);
+      padding: 2px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+    .task-item:hover .task-actions {
+      display: flex;
+    }
+    .icon-btn {
+      border: none;
+      background: transparent;
+      font-size: 11px;
+      padding: 2px 5px;
+      cursor: pointer;
+      border-radius: 3px;
+      color: #475569;
+    }
+    .icon-btn:hover { background: #e2e8f0; color: #0f172a; }
+    .icon-btn.del:hover { background: #fee2e2; color: #b91c1c; }
+
+    .add-task-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 6px;
+      border: 1px dashed #cbd5e1;
+      background: transparent;
+      color: #64748b;
+      font-size: 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .add-task-btn:hover {
+      background: #f8fafc;
+      color: #0f172a;
+      border-color: #94a3b8;
+    }
+    .page-footer {
+      text-align: center;
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    /* 모달 (관리자 서식 설정) */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 620px;
+      border-radius: 12px;
+      padding: 20px 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .cfg-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 48px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .cfg-input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 인쇄 전용 */
+    .print-only { display: none; }
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .toolbar, .dept-tabs, #doneBar, .week-jump-bar, .add-task-btn, .task-actions, .doc-hint, #docSheet, .modal-backdrop {
+        display: none !important;
+      }
+      .print-only { display: block !important; }
+      .print-page {
+        page-break-after: always;
+        break-after: page;
+        padding: 8px 0;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .print-page .doc-sheet {
+        border: none;
+        box-shadow: none;
+        padding: 6px 0;
+        margin: 0;
+      }
+      .print-page .monthly-table td {
+        padding: 10px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 상단 툴바 -->
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button class="btn" onclick="changeMonth(-1)">◀</button>
+        <div class="month-label" id="monthLabel">2027년 1월</div>
+        <button class="btn" onclick="changeMonth(1)">▶</button>
+        <button class="btn btn-sm" onclick="goThisMonth()">이번 달</button>
+        <span class="save-status" id="saveStatus">로컬 저장됨</span>
+      </div>
+      <div class="toolbar-group">
+        <button class="btn" onclick="printAllWeeks()">미리보기 · 인쇄</button>
+        <button class="btn btn-accent" onclick="saveCurrentMonth(true)">임시저장</button>
+        <button class="btn btn-primary" id="adminConfigBtn" onclick="openConfigModal()">🔒 서식 설정</button>
+        <button class="btn" id="lockToggleBtn" onclick="toggleMonthLock()">🔒 마감</button>
+      </div>
+    </div>
+
+    <!-- 그룹 탭 -->
+    <div class="dept-tabs">
+      <button class="dept-tab active" data-group="student" onclick="switchGroup('student')">
+        ■ 학생취업처 · 취창업지원단
+      </button>
+      <button class="dept-tab" data-group="startup" onclick="switchGroup('startup')">
+        ■ 창업지원센터
+      </button>
+    </div>
+
+    <div id="doneBar" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:8px 14px; margin-bottom:12px; font-size:13px;"></div>
+
+    <!-- 편집 시트 -->
+    <div class="doc-sheet" id="docSheet">
+      <h1 class="doc-title" id="docTitle">[학생취업처 · 취창업지원단] 2027년 1월중 계획표</h1>
+
+      <div class="week-jump-bar">
+        <div class="week-pills" id="weekPills"></div>
+        <div class="doc-hint">입력 내용은 브라우저에 임시 보관되며, [임시저장]을 눌러야 시트에 저장됩니다.</div>
+      </div>
+
+      <table class="monthly-table">
+        <colgroup>
+          <col class="col-week" />
+          <col class="col-date" />
+          <col class="col-sub" />
+          <col class="col-main" />
+          <col class="col-note" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>주차</th>
+            <th>일</th>
+            <th colspan="2">주 요 업 무</th>
+            <th>비고</th>
+          </tr>
+        </thead>
+        <tbody id="monthlyTableBody"></tbody>
+      </table>
+      <div class="page-footer" id="pageFooter">- 1 -</div>
+    </div>
+
+    <!-- 인쇄 전용 (선택된 탭 전체 주차 출력) -->
+    <div id="printAllContainer" class="print-only"></div>
+  </div>
+
+  <!-- 관리자 서식 설정 모달 -->
+  <div class="modal-backdrop" id="configModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title" id="configModalTitle">주차 서식 설정</div>
+        <button class="btn btn-sm" onclick="closeConfigModal()">닫기</button>
+      </div>
+      <div style="font-size:12px; color:#64748b; margin-bottom:12px;">
+        학교 일정에 맞게 주차 수, 라벨(예: 전주 중요사항 / 전월 중요사항 / 1 / 2), 날짜 구간을 직접 설정하세요.
+      </div>
+      <div style="display:grid; grid-template-columns:110px 1fr 48px; gap:8px; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px; padding:0 2px;">
+        <div>주차 라벨</div>
+        <div>날짜 구간</div>
+        <div style="text-align:center;">삭제</div>
+      </div>
+      <div id="configRows"></div>
+      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        <button class="btn btn-sm" onclick="addConfigRow()">+ 주차 추가</button>
+        <button class="btn btn-sm btn-warn" id="copyFromStudentBtn" style="display:none;" onclick="copyWeeksFromStudent()">
+          학생취업처 주차 복사
+        </button>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:12px; color:#64748b;">저장 시 해당 그룹의 월간 표 구조가 즉시 바뀝니다.</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" onclick="closeConfigModal()">취소</button>
+          <button class="btn btn-primary" onclick="saveConfigModal()">서식 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxgq0vmTmYHn3FQihVHCt_DYoEXOXHxsYIiEv68lpDekOpRswzYPpsFw1bbvxqfHroE0w/exec';
+    let adminPasswordCache = '';
+    let deletedUids = [];
+    const STORAGE_PREFIX = 'osan_monthly_proto_v1_';
+
+    // 그룹 및 세부 구분 정의
+    const GROUPS = {
+      student: {
+        id: 'student',
+        label: '학생취업처 · 취창업지원단',
+        members: ['이종학', '최혜원', '최재혁', '이다인', '주한진', '한수진', '이하눌', '이소원', '이경미'],
+        subs: [
+          { id: 'welfare', label: '(학생복지)' },
+          { id: 'career', label: '(진로취업)' },
+          { id: 'counsel', label: '(학생상담/\n장애·소수\n집단학생\n지원센터)' }
+        ]
+      },
+      startup: {
+        id: 'startup',
+        label: '창업지원센터',
+        members: ['김민주', '김수경', '김규연'],
+        subs: [
+          { id: 'edu', label: '(창업교육)' },
+          { id: 'incub', label: '(창업보육)' }
+        ]
+      }
+    };
+
+    let currentYear = 2027;
+    let currentMonth = 1;
+    let currentGroup = 'student';
+    let currentWeekIdx = 0;
+    let isAdminUnlocked = false;
+    let monthData = null;
+    let draftConfigWeeks = [];
+
+    function genUid() {
+      return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function getMonthKey() {
+      return `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+    }
+
+    function getDefaultWeeks(groupId) {
+      if (groupId === 'student') {
+        return [
+          { id: 'prev', label: '전주\n중요\n사항', range: '12. 28.(월) ~\n1. 3.(일)' },
+          { id: 'w1', label: '1', range: '1. 4.(월) ~\n1. 10.(일)' },
+          { id: 'w2', label: '2', range: '1. 11.(월) ~\n1. 17.(일)' },
+          { id: 'w3', label: '3', range: '1. 18.(월) ~\n1. 24.(일)' },
+          { id: 'w4', label: '4', range: '1. 25.(월) ~\n1. 31.(일)' }
+        ];
+      }
+      return [
+        { id: 'prev', label: '전월\n중요\n사항', range: '12. 1.(화) ~\n12. 31.(목)' },
+        { id: 'w1', label: '1', range: '1. 4.(월) ~\n1. 10.(일)' },
+        { id: 'w2', label: '2', range: '1. 11.(월) ~\n1. 17.(일)' },
+        { id: 'w3', label: '3', range: '1. 18.(월) ~\n1. 24.(일)' },
+        { id: 'w4', label: '4', range: '1. 25.(월) ~\n1. 31.(일)' }
+      ];
+    }
+
+    function createEmptyMonthData() {
+      return {
+        month: getMonthKey(),
+        configs: {
+          student: { weeks: getDefaultWeeks('student') },
+          startup: { weeks: getDefaultWeeks('startup') }
+        },
+        entries: {
+          student: {},
+          startup: {}
+        },
+        meta: {
+          student: { locked: false, done: [] },
+          startup: { locked: false, done: [] }
+        }
+      };
+    }
+
+    function ensureSubBucket(groupId, weekId, subId) {
+      if (!monthData.entries[groupId]) monthData.entries[groupId] = {};
+      if (!monthData.entries[groupId][weekId]) monthData.entries[groupId][weekId] = {};
+      if (!monthData.entries[groupId][weekId][subId]) {
+        monthData.entries[groupId][weekId][subId] = { tasks: [], note: '' };
+      }
+      return monthData.entries[groupId][weekId][subId];
+    }
+
+    function ensureMeta(groupId) {
+      if (!monthData.meta) monthData.meta = {};
+      if (!monthData.meta[groupId]) monthData.meta[groupId] = { locked: false, done: [] };
+      return monthData.meta[groupId];
+    }
+
+    function renderDoneBar() {
+      const groupMeta = GROUPS[currentGroup];
+      const meta = ensureMeta(currentGroup);
+      const isLocked = Boolean(meta.locked);
+      const doneSet = new Set(meta.done || []);
+      const members = groupMeta.members || [];
+
+      const lockBtn = document.getElementById('lockToggleBtn');
+      if (lockBtn) {
+        lockBtn.textContent = isLocked ? '🔓 마감 해제' : '🔒 마감';
+        lockBtn.classList.toggle('btn-warn', isLocked);
+      }
+
+      const bar = document.getElementById('doneBar');
+      if (!bar) return;
+      bar.innerHTML = `
+        <span style="font-weight:700; color:#475569;">작성완료 확인 (${doneSet.size}/${members.length})</span>
+        ${members.map(name => {
+          const checked = doneSet.has(name);
+          return `<button class="btn btn-sm ${checked ? 'btn-accent' : ''}"
+            ${isLocked ? 'disabled' : ''}
+            onclick="toggleDoneMember('${name}')">${checked ? '✓ ' : ''}${name}</button>`;
+        }).join('')}
+        ${isLocked ? '<span style="margin-left:auto; color:#b91c1c; font-weight:700;">마감됨 (수정 불가)</span>' : ''}
+      `;
+
+      // 마감 시 입력칸 및 추가/이동/삭제 버튼 잠금
+      document.querySelectorAll('#docSheet textarea, #docSheet .add-task-btn, #docSheet .icon-btn').forEach(el => {
+        el.disabled = isLocked;
+      });
+    }
+
+    async function toggleDoneMember(name) {
+      const meta = ensureMeta(currentGroup);
+      if (meta.locked) return;
+
+      const doneSet = new Set(meta.done || []);
+      const nextChecked = !doneSet.has(name);
+      if (nextChecked) doneSet.add(name);
+      else doneSet.delete(name);
+      meta.done = Array.from(doneSet);
+      renderDoneBar();
+
+      if (GAS_URL) {
+        try {
+          const res = await fetch(GAS_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'save_monthly',
+              save_type: 'done',
+              month: getMonthKey(),
+              group_id: currentGroup,
+              member_name: name,
+              checked: nextChecked
+            })
+          });
+          const resText = (await res.text()).trim();
+          if (resText !== 'Monthly Saved') {
+            setSaveStatus('완료 반영 오류: ' + resText);
+            return;
+          }
+        } catch (err) {
+          console.error(err);
+          setSaveStatus('완료 반영 실패');
+          return;
+        }
+      }
+      localStorage.setItem(STORAGE_PREFIX + getMonthKey(), JSON.stringify(monthData));
+      setSaveStatus(nextChecked ? `${name} 작성완료` : `${name} 완료 해제`);
+    }
+
+    async function toggleMonthLock() {
+      if (!isAdminUnlocked) {
+        const pw = prompt('관리자 비밀번호를 입력하세요:');
+        if (!pw) return;
+        adminPasswordCache = pw;
+        isAdminUnlocked = true;
+        document.getElementById('adminConfigBtn').textContent = '🔓 서식 설정';
+      }
+      const meta = ensureMeta(currentGroup);
+      const nextLocked = !meta.locked;
+
+      if (GAS_URL) {
+        setSaveStatus(nextLocked ? '마감 처리 중...' : '마감 해제 중...');
+        try {
+          const res = await fetch(GAS_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'save_monthly',
+              save_type: 'lock',
+              month: getMonthKey(),
+              group_id: currentGroup,
+              pw: adminPasswordCache,
+              locked: nextLocked
+            })
+          });
+          const resText = (await res.text()).trim();
+          if (resText === 'Unauthorized') {
+            alert('관리자 비밀번호가 일치하지 않습니다.');
+            isAdminUnlocked = false;
+            adminPasswordCache = '';
+            document.getElementById('adminConfigBtn').textContent = '🔒 서식 설정';
+            setSaveStatus('인증 실패');
+            return;
+          }
+          if (resText !== 'Monthly Saved') {
+            setSaveStatus('마감 오류: ' + resText);
+            return;
+          }
+        } catch (err) {
+          console.error(err);
+          setSaveStatus('마감 요청 실패');
+          return;
+        }
+      }
+      meta.locked = nextLocked;
+      localStorage.setItem(STORAGE_PREFIX + getMonthKey(), JSON.stringify(monthData));
+      renderDoneBar();
+      setSaveStatus(nextLocked ? '마감 처리됨' : '마감 해제됨');
+    }
+
+    async function loadMonth() {
+      setSaveStatus('불러오는 중...');
+      const base = createEmptyMonthData();
+      const monthStr = getMonthKey();
+
+      if (!GAS_URL) {
+        const raw = localStorage.getItem(STORAGE_PREFIX + monthStr);
+        monthData = raw ? JSON.parse(raw) : base;
+        renderAll();
+        setSaveStatus('로컬 모드');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${GAS_URL}?action=get_monthly&month=${encodeURIComponent(monthStr)}`);
+        const data = await res.json();
+
+        ['student', 'startup'].forEach(g => {
+          if (data.configs && data.configs[g] && Array.isArray(data.configs[g].weeks) && data.configs[g].weeks.length > 0) {
+            base.configs[g] = data.configs[g];
+          }
+          if (data.entries && data.entries[g]) {
+            base.entries[g] = data.entries[g];
+          }
+          if (data.meta && data.meta[g]) {
+            base.meta[g] = data.meta[g];
+          }
+        });
+
+        monthData = base;
+        localStorage.setItem(STORAGE_PREFIX + monthStr, JSON.stringify(monthData));
+        setSaveStatus('동기화됨');
+      } catch (err) {
+        console.warn('월간 데이터 로드 실패, 로컬 백업 사용:', err);
+        const raw = localStorage.getItem(STORAGE_PREFIX + monthStr);
+        monthData = raw ? JSON.parse(raw) : base;
+        setSaveStatus('오프라인(로컬)');
+      }
+
+      currentWeekIdx = 0;
+      deletedUids = [];
+      renderAll();
+    }
+
+    async function saveCurrentMonth(syncToSheet = false) {
+      const monthStr = getMonthKey();
+      localStorage.setItem(STORAGE_PREFIX + monthStr, JSON.stringify(monthData));
+
+      if (!syncToSheet || !GAS_URL) {
+        setSaveStatus('임시 보관됨');
+        return;
+      }
+
+      const weeks = monthData.configs[currentGroup].weeks || [];
+      const w = weeks[currentWeekIdx];
+      if (!w) return;
+
+      setSaveStatus('저장 중...');
+      const subs = GROUPS[currentGroup].subs;
+      try {
+        const buckets = {};
+        subs.forEach(sub => { buckets[sub.id] = ensureSubBucket(currentGroup, w.id, sub.id); });
+
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'save_monthly',
+            save_type: 'entry',
+            month: monthStr,
+            group_id: currentGroup,
+            week_id: w.id,
+            buckets: buckets,
+            deletedUids: deletedUids,
+            pw: adminPasswordCache
+          })
+        });
+        const resText = (await res.text()).trim();
+        if (resText === 'Locked') {
+          alert('관리자가 마감한 월간 계획표는 수정할 수 없습니다.');
+          setSaveStatus('마감됨 (저장 불가)');
+          return;
+        }
+        if (resText !== 'Monthly Saved') {
+          setSaveStatus('저장 오류: ' + resText);
+          return;
+        }
+        deletedUids = [];
+        setSaveStatus('시트 저장 완료!');
+      } catch (err) {
+        console.error(err);
+        setSaveStatus('저장 실패 (로컬 보관)');
+      }
+    }
+
+    function setSaveStatus(text) {
+      const el = document.getElementById('saveStatus');
+      if (el) el.textContent = text;
+    }
+
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth < 1) { currentMonth = 12; currentYear -= 1; }
+      if (currentMonth > 12) { currentMonth = 1; currentYear += 1; }
+      loadMonth();
+    }
+
+    function goThisMonth() {
+      const now = new Date();
+      currentYear = now.getFullYear();
+      currentMonth = now.getMonth() + 1;
+      loadMonth();
+    }
+
+    function switchGroup(groupId) {
+      currentGroup = groupId;
+      currentWeekIdx = 0;
+      document.querySelectorAll('.dept-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.group === groupId);
+      });
+      renderAll();
+    }
+
+    function selectWeek(idx) {
+      currentWeekIdx = idx;
+      renderAll();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function autoResize(el) {
+      if (!el || el.scrollHeight === 0) return;
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+    }
+
+    function renderAll() {
+      const groupMeta = GROUPS[currentGroup];
+      const weeks = monthData.configs[currentGroup].weeks || [];
+      if (currentWeekIdx >= weeks.length) currentWeekIdx = Math.max(0, weeks.length - 1);
+
+      document.getElementById('monthLabel').textContent = `${currentYear}년 ${currentMonth}월`;
+      document.getElementById('docTitle').textContent = `[${groupMeta.label}] ${currentYear}년 ${currentMonth}월중 계획표`;
+
+      // 주차 선택 알약 버튼
+      const pillsEl = document.getElementById('weekPills');
+      pillsEl.innerHTML = weeks.map((w, i) => {
+        const cleanLabel = w.label.replace(/\n/g, ' ');
+        const displayLabel = /^\d+$/.test(cleanLabel.trim()) ? `${cleanLabel}주차` : cleanLabel;
+        return `<button class="week-pill ${i === currentWeekIdx ? 'active' : ''}" onclick="selectWeek(${i})">${escapeHtml(displayLabel)}</button>`;
+      }).join('');
+
+      // 현재 선택된 주차 표 렌더링
+      const tbody = document.getElementById('monthlyTableBody');
+      if (!weeks.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:30px; color:#64748b;">설정된 주차가 없습니다. 우측 상단 [서식 설정]에서 주차를 추가해주세요.</td></tr>`;
+        document.getElementById('pageFooter').textContent = '';
+        renderDoneBar();
+        return;
+      }
+
+      const w = weeks[currentWeekIdx];
+      const subs = groupMeta.subs;
+      const rowSpan = subs.length;
+
+      tbody.innerHTML = subs.map((sub, sIdx) => {
+        const bucket = ensureSubBucket(currentGroup, w.id, sub.id);
+        const trClass = sIdx === 0 ? 'sub-row-first' : 'sub-row-divider';
+
+        const tasksHtml = bucket.tasks.map((t, tIdx) => `
+          <div class="task-item">
+            <div class="task-actions">
+              <button class="icon-btn" title="위로" onclick="moveTask('${w.id}','${sub.id}',${tIdx},-1)">▲</button>
+              <button class="icon-btn" title="아래로" onclick="moveTask('${w.id}','${sub.id}',${tIdx},1)">▼</button>
+              <button class="icon-btn del" title="삭제" onclick="deleteTask('${w.id}','${sub.id}',${tIdx})">✕</button>
+            </div>
+            <div class="task-header">
+              <span class="task-num">${tIdx + 1}.</span>
+              <textarea class="task-title-input" rows="1" placeholder="업무 제목 입력"
+                oninput="updateTask('${w.id}','${sub.id}',${tIdx},'title',this.value); autoResize(this)">${escapeHtml(t.title)}</textarea>
+            </div>
+            <textarea class="task-detail-input" rows="1" placeholder="세부 내용 입력 (줄바꿈 가능)"
+              oninput="updateTask('${w.id}','${sub.id}',${tIdx},'detail',this.value); autoResize(this)">${escapeHtml(t.detail)}</textarea>
+          </div>
+        `).join('');
+
+        return `
+          <tr class="${trClass}">
+            ${sIdx === 0 ? `<td class="cell-week" rowspan="${rowSpan}">${escapeHtml(w.label)}</td>` : ''}
+            ${sIdx === 0 ? `<td class="cell-date" rowspan="${rowSpan}">${escapeHtml(w.range)}</td>` : ''}
+            <td class="cell-sub">${escapeHtml(sub.label).replace(/\n/g, '<br>')}</td>
+            <td>
+              <div class="task-list">${tasksHtml}</div>
+              <button class="add-task-btn" onclick="addTask('${w.id}','${sub.id}')">+ 업무 항목 추가</button>
+            </td>
+            <td>
+              <textarea class="note-textarea" placeholder="비고"
+                oninput="updateNote('${w.id}','${sub.id}',this.value); autoResize(this)">${escapeHtml(bucket.note)}</textarea>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('pageFooter').textContent = `- ${currentWeekIdx + 1} / ${weeks.length} -`;
+
+      // textarea 높이 자동 조정
+      requestAnimationFrame(() => {
+        document.querySelectorAll('#docSheet textarea').forEach(autoResize);
+      });
+      renderDoneBar();
+    }
+
+    function addTask(weekId, subId) {
+      const bucket = ensureSubBucket(currentGroup, weekId, subId);
+      bucket.tasks.push({ uid: genUid(), title: '', detail: '' });
+      saveCurrentMonth();
+      renderAll();
+    }
+
+    function updateTask(weekId, subId, idx, field, value) {
+      const bucket = ensureSubBucket(currentGroup, weekId, subId);
+      if (bucket.tasks[idx]) {
+        bucket.tasks[idx][field] = value;
+        saveCurrentMonth();
+      }
+    }
+
+    function deleteTask(weekId, subId, idx) {
+      const bucket = ensureSubBucket(currentGroup, weekId, subId);
+      if (!confirm('이 업무 항목을 삭제할까요?')) return;
+      if (bucket.tasks[idx]?.uid) deletedUids.push(bucket.tasks[idx].uid);
+      bucket.tasks.splice(idx, 1);
+      saveCurrentMonth();
+      renderAll();
+    }
+
+    function moveTask(weekId, subId, idx, dir) {
+      const bucket = ensureSubBucket(currentGroup, weekId, subId);
+      const target = idx + dir;
+      if (target < 0 || target >= bucket.tasks.length) return;
+      const temp = bucket.tasks[idx];
+      bucket.tasks[idx] = bucket.tasks[target];
+      bucket.tasks[target] = temp;
+      saveCurrentMonth();
+      renderAll();
+    }
+
+    function updateNote(weekId, subId, value) {
+      const bucket = ensureSubBucket(currentGroup, weekId, subId);
+      bucket.note = value;
+      saveCurrentMonth();
+    }
+
+    /* 관리자 서식 설정 모달 */
+    function openConfigModal() {
+      if (!isAdminUnlocked) {
+        const pw = prompt('관리자 비밀번호를 입력하세요:');
+        if (!pw) return;
+        adminPasswordCache = pw;
+        isAdminUnlocked = true;
+        document.getElementById('adminConfigBtn').textContent = '🔓 서식 설정';
+      }
+
+      const groupMeta = GROUPS[currentGroup];
+      document.getElementById('configModalTitle').textContent = `[${groupMeta.label}] 주차 서식 설정`;
+      document.getElementById('copyFromStudentBtn').style.display = currentGroup === 'startup' ? 'inline-block' : 'none';
+
+      draftConfigWeeks = JSON.parse(JSON.stringify(monthData.configs[currentGroup].weeks || []));
+      renderConfigRows();
+      document.getElementById('configModal').classList.add('open');
+    }
+
+    function closeConfigModal() {
+      document.getElementById('configModal').classList.remove('open');
+    }
+
+    function renderConfigRows() {
+      const box = document.getElementById('configRows');
+      box.innerHTML = draftConfigWeeks.map((w, i) => `
+        <div class="cfg-row">
+          <input class="cfg-input" value="${escapeHtml(w.label.replace(/\n/g, ' '))}"
+            placeholder="예: 1 / 전주 중요사항"
+            oninput="draftConfigWeeks[${i}].label = this.value" />
+          <input class="cfg-input" value="${escapeHtml(w.range.replace(/\n/g, ' '))}"
+            placeholder="예: 1. 4.(월) ~ 1. 10.(일)"
+            oninput="draftConfigWeeks[${i}].range = this.value" />
+          <button class="btn btn-sm" onclick="removeConfigRow(${i})" style="color:#b91c1c;">삭제</button>
+        </div>
+      `).join('');
+    }
+
+    function addConfigRow() {
+      const nextNum = draftConfigWeeks.length;
+      draftConfigWeeks.push({ id: 'w_' + genUid(), label: String(nextNum), range: '' });
+      renderConfigRows();
+    }
+
+    function removeConfigRow(idx) {
+      if (draftConfigWeeks.length <= 1) {
+        alert('최소 1개의 주차는 남아있어야 합니다.');
+        return;
+      }
+      draftConfigWeeks.splice(idx, 1);
+      renderConfigRows();
+    }
+
+    function copyWeeksFromStudent() {
+      const src = monthData.configs.student.weeks || [];
+      draftConfigWeeks = JSON.parse(JSON.stringify(src));
+      if (draftConfigWeeks.length > 0 && draftConfigWeeks[0].id === 'prev') {
+        draftConfigWeeks[0].label = '전월 중요사항';
+      }
+      renderConfigRows();
+    }
+
+    async function saveConfigModal() {
+      const nextConfig = {
+        weeks: draftConfigWeeks.map(w => ({
+          id: w.id || ('w_' + genUid()),
+          label: String(w.label || '').trim(),
+          range: String(w.range || '').trim()
+        }))
+      };
+
+      if (GAS_URL) {
+        setSaveStatus('서식 저장 중...');
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'save_monthly',
+            save_type: 'config',
+            month: getMonthKey(),
+            group_id: currentGroup,
+            pw: adminPasswordCache,
+            config: nextConfig
+          })
+        });
+        const text = (await res.text()).trim();
+        if (text === 'Unauthorized') {
+          alert('관리자 비밀번호가 일치하지 않습니다.');
+          isAdminUnlocked = false;
+          adminPasswordCache = '';
+          document.getElementById('adminConfigBtn').textContent = '🔒 서식 설정';
+          setSaveStatus('인증 실패');
+          return;
+        }
+        if (text !== 'Monthly Saved') {
+          setSaveStatus('서식 저장 오류: ' + text);
+          return;
+        }
+      }
+
+      monthData.configs[currentGroup] = nextConfig;
+      localStorage.setItem(STORAGE_PREFIX + getMonthKey(), JSON.stringify(monthData));
+      closeConfigModal();
+      renderAll();
+      setSaveStatus('서식 저장 완료!');
+    }
+
+    /* 전체 주차 인쇄 (1주차 = 1페이지) */
+    function printAllWeeks() {
+      const groupMeta = GROUPS[currentGroup];
+      const weeks = monthData.configs[currentGroup].weeks || [];
+      const subs = groupMeta.subs;
+      const container = document.getElementById('printAllContainer');
+
+      container.innerHTML = weeks.map((w, wIdx) => {
+        const rowsHtml = subs.map((sub, sIdx) => {
+          const bucket = ensureSubBucket(currentGroup, w.id, sub.id);
+          const trClass = sIdx === 0 ? 'sub-row-first' : 'sub-row-divider';
+          const tasksHtml = bucket.tasks.map((t, tIdx) => `
+            <div style="margin-bottom:8px;">
+              <div style="font-size:13px; font-weight:700; line-height:1.4;">${tIdx + 1}. ${escapeHtml(t.title)}</div>
+              ${t.detail ? `<div style="font-size:12px; line-height:1.5; padding-left:16px; white-space:pre-wrap;">${escapeHtml(t.detail)}</div>` : ''}
+            </div>
+          `).join('');
+
+          return `
+            <tr class="${trClass}">
+              ${sIdx === 0 ? `<td class="cell-week" rowspan="${subs.length}">${escapeHtml(w.label)}</td>` : ''}
+              ${sIdx === 0 ? `<td class="cell-date" rowspan="${subs.length}">${escapeHtml(w.range)}</td>` : ''}
+              <td class="cell-sub">${escapeHtml(sub.label).replace(/\n/g, '<br>')}</td>
+              <td style="min-height:160px;">${tasksHtml}</td>
+              <td style="font-size:12px; white-space:pre-wrap;">${escapeHtml(bucket.note)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="print-page">
+            <div class="doc-sheet">
+              <h1 class="doc-title">[${groupMeta.label}] ${currentYear}년 ${currentMonth}월중 계획표</h1>
+              <table class="monthly-table">
+                <colgroup>
+                  <col class="col-week" />
+                  <col class="col-date" />
+                  <col class="col-sub" />
+                  <col class="col-main" />
+                  <col class="col-note" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>주차</th>
+                    <th>일</th>
+                    <th colspan="2">주 요 업 무</th>
+                    <th>비고</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+              <div class="page-footer">- ${wIdx + 1} -</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      window.print();
+    }
+
+    // 숨겨진 iframe이 다시 표시될 때 textarea 높이 자동 복구
+    const sheetEl = document.getElementById('docSheet');
+    if (sheetEl && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => {
+        if (sheetEl.offsetWidth > 0) {
+          document.querySelectorAll('#docSheet textarea').forEach(autoResize);
+        }
+      }).observe(sheetEl);
+    }
+
+    // 초기 실행
+    loadMonth();
+  </script>
+</body>
+</html>
