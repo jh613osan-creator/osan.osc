@@ -1444,6 +1444,12 @@
     }
 
     async function exportHwpx() {
+      try {
+        await loadWeek();
+      } catch (err) {
+        console.warn('최신 데이터 동기화 실패, 현재 화면 기준으로 생성:', err);
+      }
+
       if (cachedHwpxBuffer) {
         await generateAndDownloadHwpx(cachedHwpxBuffer);
         return;
