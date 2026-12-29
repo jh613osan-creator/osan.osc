@@ -1026,6 +1026,9 @@
           <button type="button" id="weeklyModeToggleBtn" class="btn-work-toggle" onclick="toggleWeeklyMode()">
             📝 주간업무
           </button>
+          <button type="button" id="monthlyModeToggleBtn" class="btn-work-toggle" onclick="toggleMonthlyMode()">
+            🗓️ 월간업무
+          </button>
         </div>
       </div>
     </div>
@@ -1211,6 +1214,10 @@
     <!-- 주간업무계획 화면 영역 -->
     <iframe id="weeklyFrame" src="weekly_proto.html"
       style="display: none; width: 100%; height: 1100px; border: none; border-radius: 12px; background: #e8ecf1;">
+    </iframe>
+    <!-- 월간업무계획 화면 영역 -->
+    <iframe id="monthlyFrame" src="monthly_proto.html"
+      style="display: none; width: 100%; height: 1100px; border: none; border-radius: 12px; background: #f1f5f9;">
     </iframe>
   </div> <!-- /.main-container -->
 
@@ -2766,31 +2773,44 @@
       }
     });
 
-    function toggleWeeklyMode() {
+    function setMainView(view) {
       const appLayout = document.querySelector('.app-layout');
-      const frame = document.getElementById('weeklyFrame');
-      const btn = document.getElementById('weeklyModeToggleBtn');
-      const isOpen = frame.style.display === 'block';
+      const weeklyFrame = document.getElementById('weeklyFrame');
+      const monthlyFrame = document.getElementById('monthlyFrame');
+      const weeklyBtn = document.getElementById('weeklyModeToggleBtn');
+      const monthlyBtn = document.getElementById('monthlyModeToggleBtn');
 
-      if (isOpen) {
-        frame.style.display = 'none';
-        appLayout.style.display = 'flex';
-        btn.classList.remove('unlocked');
-        btn.innerText = '📝 주간업무';
+      const showCalendar = view === 'calendar';
+      const showWeekly = view === 'weekly';
+      const showMonthly = view === 'monthly';
 
-        // 달력이 다시 보일 때 너비 재계산
+      appLayout.style.display = showCalendar ? 'flex' : 'none';
+      weeklyFrame.style.display = showWeekly ? 'block' : 'none';
+      monthlyFrame.style.display = showMonthly ? 'block' : 'none';
+
+      weeklyBtn.classList.toggle('unlocked', showWeekly);
+      weeklyBtn.innerText = showWeekly ? '📅 일정으로' : '📝 주간업무';
+
+      monthlyBtn.classList.toggle('unlocked', showMonthly);
+      monthlyBtn.innerText = showMonthly ? '📅 일정으로' : '🗓️ 월간업무';
+
+      if (showCalendar) {
         setTimeout(() => {
           if (typeof calendar !== 'undefined' && calendar) {
             calendar.updateSize();
           }
         }, 50);
-      } else {
-        appLayout.style.display = 'none';
-        frame.style.display = 'block';
-        btn.classList.add('unlocked');
-        btn.innerText = '📅 일정으로';
-        // ... (기존 iframe textarea 리사이즈 코드)
       }
+    }
+
+    function toggleWeeklyMode() {
+      const weeklyFrame = document.getElementById('weeklyFrame');
+      setMainView(weeklyFrame.style.display === 'block' ? 'calendar' : 'weekly');
+    }
+
+    function toggleMonthlyMode() {
+      const monthlyFrame = document.getElementById('monthlyFrame');
+      setMainView(monthlyFrame.style.display === 'block' ? 'calendar' : 'monthly');
     }
     
   </script>
