@@ -1061,10 +1061,13 @@
     function escapeHtml(str) {
       return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
+
     function autoResize(el) {
+      if (!el || el.scrollHeight === 0) return;
       el.style.height = 'auto';
       el.style.height = el.scrollHeight + 'px';
     }
+
     function scheduleSave() {
       const el = document.getElementById('saveStatus');
       el.innerText = '미저장 변경사항';
@@ -1511,6 +1514,15 @@
       a.download = fileName;
       a.click();
       URL.revokeObjectURL(a.href);
+    }
+
+    const sheetEl = document.getElementById('docSheet');
+    if (sheetEl && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => {
+        if (sheetEl.offsetWidth > 0) {
+          document.querySelectorAll('textarea').forEach(autoResize);
+        }
+      }).observe(sheetEl);
     }
 
     loadWeek();
