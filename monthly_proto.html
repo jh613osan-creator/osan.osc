@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>월간 업무계획표</title>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -442,6 +443,8 @@
       </div>
       <div class="toolbar-group">
         <button class="btn" onclick="printAllWeeks()">미리보기 · 인쇄</button>
+        <button class="btn" onclick="exportMonthlyHwpx()">한글(.hwpx) 파일</button>
+        <input type="file" id="hwpxTemplateInput" accept=".hwpx" style="display:none;" onchange="handleHwpxTemplate(event)" />
         <button class="btn btn-accent" onclick="saveCurrentMonth(true)">임시저장</button>
         <button class="btn btn-primary" id="adminConfigBtn" onclick="openConfigModal()">🔒 서식 설정</button>
         <button class="btn" id="lockToggleBtn" onclick="toggleMonthLock()">🔒 마감</button>
@@ -742,6 +745,151 @@
       localStorage.setItem(STORAGE_PREFIX + getMonthKey(), JSON.stringify(monthData));
       renderDoneBar();
       setSaveStatus(nextLocked ? '마감 처리됨' : '마감 해제됨');
+    }
+
+    const cachedHwpxBuffers = { student: null, startup: null };
+
+    function xmlEsc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function extractStyleRefs(pXml) {
+      const paraPr = (pXml.match(/paraPrIDRef="(\d+)"/) || [])[1] || '0';
+      const styleId = (pXml.match(/styleIDRef="(\d+)"/) || [])[1] || '0';
+      const charPr = (pXml.match(/charPrIDRef="(\d+)"/) || [])[1] || '0';
+      return { paraPr, styleId, charPr };
+    }
+
+    function makeHpPara(text, paraPr = '0', charPr = '0', styleId = '0') {
+      return `<hp:p paraPrIDRef="${paraPr}" styleIDRef="${styleId}" pageBreak="0" columnBreak="0" merged="0">
+        <hp:run charPrIDRef="${charPr}"><hp:t>${xmlEsc(text)}</hp:t></hp:run>
+      </hp:p>`;
+    }
+
+    function createBoldCharStyle(headerXml, baseCharPrId) {
+      let updatedHeader = headerXml;
+      let boldCharPrId = baseCharPrId;
+
+      const charPrRegex = new RegExp(`<hh:charPr\\b[^>]*id="${baseCharPrId}"[\\s\\S]*?<\\/hh:charPr>`);
+      const charMatch = updatedHeader.match(charPrRegex);
+      if (charMatch) {
+        const allCharIds = [...updatedHeader.matchAll(/<hh:charPr\b[^>]*id="(\d+)"/g)].map(m => Number(m[1]));
+        const newCharId = Math.max(...allCharIds, 0) + 1;
+        let newCharPr = charMatch[0].replace(`id="${baseCharPrId}"`, `id="${newCharId}"`);
+        if (!newCharPr.includes('<hh:bold')) {
+          newCharPr = newCharPr.replace('</hh:charPr>', '<hh:bold/></hh:charPr>');
+        }
+        updatedHeader = updatedHeader.replace('</hh:charProperties>', `${newCharPr}</hh:charProperties>`);
+        updatedHeader = updatedHeader.replace(/(<hh:charProperties[^>]*itemCnt=")(\d+)(")/, (_, a, cnt, b) => `${a}${Number(cnt) + 1}${b}`);
+        boldCharPrId = String(newCharId);
+      }
+
+      return { headerXml: updatedHeader, boldCharPrId };
+    }
+
+    function buildPlainLinesXml(text, refs) {
+      const lines = String(text || '').split('\n');
+      return lines.map(line => makeHpPara(line, refs.paraPr, refs.charPr, refs.styleId)).join('\n');
+    }
+
+    function buildMonthlyTaskXml(list, refs, boldCharPrId) {
+      if (!list || !list.length) return makeHpPara('', refs.paraPr, refs.charPr, refs.styleId);
+      const titleCharPr = boldCharPrId || refs.charPr;
+
+      return list.map((item, idx) => {
+        let xml = makeHpPara(`${idx + 1}. ${item.title || ''}`, refs.paraPr, titleCharPr, refs.styleId);
+        if (item.detail) {
+          item.detail.split('\n').forEach(line => {
+            xml += makeHpPara(`  ${line}`, refs.paraPr, refs.charPr, refs.styleId);
+          });
+        }
+        return xml;
+      }).join('\n');
+    }
+
+    function replaceMarkerParagraph(xml, marker, headerObj, customBuilder) {
+      const escaped = marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`<hp:p\\b[^>]*>(?:(?!<\\/hp:p>)[\\s\\S])*?${escaped}(?:(?!<\\/hp:p>)[\\s\\S])*?<\\/hp:p>`);
+      return xml.replace(regex, (matchedP) => {
+        const refs = extractStyleRefs(matchedP);
+        const boldInfo = createBoldCharStyle(headerObj.xml, refs.charPr);
+        headerObj.xml = boldInfo.headerXml;
+        return customBuilder(refs, boldInfo.boldCharPrId);
+      });
+    }
+
+    async function handleHwpxTemplate(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      cachedHwpxBuffers[currentGroup] = await file.arrayBuffer();
+      e.target.value = '';
+      await generateAndDownloadMonthlyHwpx(cachedHwpxBuffers[currentGroup]);
+    }
+
+    async function exportMonthlyHwpx() {
+      const templateName = currentGroup === 'student' ? 'monthly_1.hwpx' : 'monthly_2.hwpx';
+
+      if (cachedHwpxBuffers[currentGroup]) {
+        await generateAndDownloadMonthlyHwpx(cachedHwpxBuffers[currentGroup]);
+        return;
+      }
+      if (location.protocol.startsWith('http')) {
+        try {
+          const res = await fetch(templateName);
+          if (res.ok) {
+            cachedHwpxBuffers[currentGroup] = await res.arrayBuffer();
+            await generateAndDownloadMonthlyHwpx(cachedHwpxBuffers[currentGroup]);
+            return;
+          }
+        } catch (err) {
+          console.warn('자동 템플릿 로드 실패:', err);
+        }
+      }
+      alert(`로컬 테스트 환경에서는 원본 ${templateName} 양식 파일을 한 번 선택해주세요.`);
+      document.getElementById('hwpxTemplateInput').click();
+    }
+
+    async function generateAndDownloadMonthlyHwpx(arrayBuffer) {
+      const zip = await JSZip.loadAsync(arrayBuffer);
+      const sectionPath = 'Contents/section0.xml';
+      const headerPath = 'Contents/header.xml';
+
+      let xml = await zip.file(sectionPath).async('string');
+      const headerObj = { xml: await zip.file(headerPath).async('string') };
+
+      const groupMeta = GROUPS[currentGroup];
+      const weeks = monthData.configs[currentGroup].weeks || [];
+
+      xml = xml.replaceAll('{{연도}}', String(currentYear));
+      xml = xml.replaceAll('{{월}}', String(currentMonth));
+
+      weeks.forEach((w, wIdx) => {
+        xml = replaceMarkerParagraph(xml, `{{라벨_${wIdx}}}`, headerObj, (refs) => buildPlainLinesXml(w.label, refs));
+        xml = replaceMarkerParagraph(xml, `{{기간_${wIdx}}}`, headerObj, (refs) => buildPlainLinesXml(w.range, refs));
+
+        groupMeta.subs.forEach(sub => {
+          const bucket = ensureSubBucket(currentGroup, w.id, sub.id);
+          xml = replaceMarkerParagraph(xml, `{{업무_${wIdx}_${sub.id}}}`, headerObj, (refs, boldId) => buildMonthlyTaskXml(bucket.tasks, refs, boldId));
+          xml = replaceMarkerParagraph(xml, `{{비고_${wIdx}_${sub.id}}}`, headerObj, (refs) => buildPlainLinesXml(bucket.note, refs));
+        });
+      });
+
+      zip.file(sectionPath, xml);
+      zip.file(headerPath, headerObj.xml);
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const groupShort = currentGroup === 'student' ? '학생취업처' : '창업지원센터';
+      const fileName = `월간업무계획_${groupShort}_${getMonthKey()}.hwpx`;
+
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(a.href);
     }
 
     async function loadMonth() {
