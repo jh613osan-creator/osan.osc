@@ -241,7 +241,7 @@
       border-radius: 8px;
       padding: 12px;
       margin-bottom: 16px;
-      text-align: center;
+      text-align: left;
     }
     .new-badge {
       display: inline-block;
@@ -1038,20 +1038,17 @@
       <div class="sidebar">
         <div class="weekly-download-card">
           <p style="margin: 0 0 10px 0; font-size: 0.88em; color: #343a40; font-weight: 700; border-bottom: 1px dashed #dee2e6; padding-bottom: 6px;">
-            📄 주요 업무 양식
+            🔗 자주 찾는 링크
           </p>
           <div style="display: flex; flex-direction: column; gap: 8px;">
-            <a href="weekly_form.hwpx" download id="downloadBtn1" class="btn-download-weekly">
-              <span>📥 주간업무양식</span>
-              <span id="badgeFile1" class="new-badge" style="display: none;">NEW</span>
+            <a href="https://www.osan.ac.kr/?menuno=298" target="_blank" rel="noopener noreferrer" class="btn-download-weekly">
+              <span>🏫 학교 홈페이지</span>
             </a>
-            <a href="monthly_1.hwpx" download id="downloadBtn2" class="btn-download-weekly" style="background: #3b5bdb;">
-              <span>📥 학생월간양식</span>
-              <span id="badgeFile2" class="new-badge" style="display: none;">NEW</span>
+            <a href="https://iphak.osan.ac.kr/?menuno=517" target="_blank" rel="noopener noreferrer" class="btn-download-weekly" style="background: #3b5bdb;">
+              <span>🎓 입학 홈페이지</span>
             </a>
-            <a href="monthly_2.hwpx" download id="downloadBtn3" class="btn-download-weekly" style="background: #20c997;">
-              <span>📥 창업월간양식</span>
-              <span id="badgeFile3" class="new-badge" style="display: none;">NEW</span>
+            <a href="https://osan-forest-hub.vercel.app/" target="_blank" rel="noopener noreferrer" class="btn-download-weekly" style="background: #0ca678;">
+              <span>🌲 FOREST Hub</span>
             </a>
           </div>
         </div>
@@ -1687,12 +1684,6 @@
     // ==========================================
     const GAS_URL = "https://script.google.com/macros/s/AKfycbxgq0vmTmYHn3FQihVHCt_DYoEXOXHxsYIiEv68lpDekOpRswzYPpsFw1bbvxqfHroE0w/exec";
 
-    const FILE_VERSIONS = {
-      file1: "2026-12-09",
-      file2: "2026-11-23",
-      file3: "2026-11-23"
-    };
-
     const holidays = new Set([
       '2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18', '2026-03-01', '2026-03-02',
       '2026-05-05', '2026-05-24', '2026-05-25', '2026-06-06', '2026-08-15', '2026-08-17',
@@ -2048,34 +2039,6 @@
       });
     }
 
-    function checkWeeklyFormVersion() {
-      const downloadList = [
-        { id: 'file1', btn: 'downloadBtn1', badge: 'badgeFile1' },
-        { id: 'file2', btn: 'downloadBtn2', badge: 'badgeFile2' },
-        { id: 'file3', btn: 'downloadBtn3', badge: 'badgeFile3' }
-      ];
-
-      downloadList.forEach(item => {
-        const btnEl = document.getElementById(item.btn);
-        const badgeEl = document.getElementById(item.badge);
-        if (!btnEl || !badgeEl) return;
-
-        const currentVer = FILE_VERSIONS[item.id];
-        const lastSeenVer = localStorage.getItem(`last_downloaded_${item.id}`);
-
-        if (lastSeenVer !== currentVer) {
-          badgeEl.style.display = 'inline-block';
-        } else {
-          badgeEl.style.display = 'none';
-        }
-
-        btnEl.addEventListener('click', function() {
-          localStorage.setItem(`last_downloaded_${item.id}`, currentVer);
-          badgeEl.style.display = 'none';
-        });
-      });
-    }
-
     function renderDDayBadges() {
       const container = document.getElementById('ddayContainer');
       container.innerHTML = '';
@@ -2218,7 +2181,6 @@
       document.getElementById('totalMemberCount').innerText = `부서 총원: ${totalMembersCount}명`;
 
       currentSelectedDate = getTodayString();
-      checkWeeklyFormVersion();
 
       containerEl.querySelectorAll('.member-item').forEach(el => {
         el.addEventListener('click', function() {
