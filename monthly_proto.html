@@ -626,7 +626,26 @@
       return monthData.meta[groupId];
     }
 
+    function renderGroupTabs() {
+      document.querySelectorAll('.dept-tab').forEach(btn => {
+        const groupId = btn.dataset.group;
+        const groupMeta = GROUPS[groupId];
+        if (!groupMeta) return;
+
+        const meta = ensureMeta(groupId);
+        const isLocked = Boolean(meta.locked);
+        const members = groupMeta.members || [];
+        const doneSet = new Set(meta.done || []);
+        const isAllDone = members.length > 0 && members.every(name => doneSet.has(name));
+
+        const prefix = isLocked ? '🔒 ' : (isAllDone ? '✓ ' : '');
+        btn.textContent = `${prefix}■ ${groupMeta.label}`;
+        btn.classList.toggle('active', groupId === currentGroup);
+      });
+    }
+
     function renderDoneBar() {
+      renderGroupTabs();
       const groupMeta = GROUPS[currentGroup];
       const meta = ensureMeta(currentGroup);
       const isLocked = Boolean(meta.locked);

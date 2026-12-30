@@ -527,7 +527,10 @@
     <div class="doc-sheet" id="docSheet">
       <h1 class="doc-title">학생취업처(취창업지원단) 주간 업무계획</h1>
       <div class="doc-meta-row">
-        <button class="btn btn-load-prev" style="font-family: 'Malgun Gothic', sans-serif;" onclick="copyPrevWeek()">지난주 다시 불러오기</button>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button class="btn btn-load-prev" style="font-family: 'Malgun Gothic', sans-serif;" onclick="copyPrevWeek()">지난주 다시 불러오기</button>
+          <button class="btn btn-load-prev" style="font-family: 'Malgun Gothic', sans-serif;" onclick="importFromMonthly()">월간에서 불러오기</button>
+        </div>
         <div id="docDateText" style="font-weight: bold;">2027.1.4.(월)</div>
       </div>
       <div class="doc-hint">입력 내용은 브라우저에 임시 보관되며, [임시저장] 또는 [작성완료]를 눌러야 시트에 저장됩니다</div>
@@ -1290,6 +1293,97 @@
         renderDeptContent();
         scheduleSave();
       }
+    }
+
+    // 주간 부서 ID -> 월간 (group, subs) 매칭
+    const MONTHLY_MAP = {
+      welfare: { group: 'student', subs: ['welfare'] },          // 학생지원 = 학생복지
+      counsel: { group: 'student', subs: ['counsel'] },          // 학생상담 = 학생상담
+      jobplus: { group: 'student', subs: ['career'] },           // 대학일자리 = 진로취업
+      startup: { group: 'startup', subs: ['edu', 'incub'] }      // 창업지원 = 교육 + 보육
+    };
+
+    async function importFromMonthly() {
+      const dept = weekData.depts[activeDeptId];
+      if (!dept || dept.status === 'confirmed') {
+        alert('마감된 문서는 수정할 수 없어.');
+        return;
+      }
+
+      const map = MONTHLY_MAP[activeDeptId];
+      if (!map) return;
+
+      const y = currentMonday.getFullYear();
+      const m = currentMonday.getMonth() + 1;
+      const d = currentMonday.getDate();
+      const monthStr = `${y}-${String(m).padStart(2, '0')}`;
+
+      let mData = null;
+      try {
+        const res = await fetch(`${GAS_URL}?action=get_monthly&month=${encodeURIComponent(monthStr)}`);
+        mData = await res.json();
+      } catch (err) {
+        const raw = localStorage.getItem('osan_monthly_proto_v1_' + monthStr);
+        if (raw) mData = JSON.parse(raw);
+      }
+
+      const weeks = mData?.configs?.[map.group]?.weeks || [];
+      if (!weeks.length) {
+        alert(`${y}년 ${m}월 월간 업무 데이터가 없거나 주차 설정을 찾지 못했어.`);
+        return;
+      }
+
+      // 월요일 날짜(예: "1. 4.")가 range 시작 부분에 들어간 주차 자동 매칭
+      const matchRegex = new RegExp(`^\\s*${m}\\s*\\.\\s*${d}\\s*\\.`);
+      let targetWeek = weeks.find(w => matchRegex.test(String(w.range || '').replace(/\n/g, ' ')));
+
+      // 자동 매칭 실패 시 직접 선택
+      if (!targetWeek) {
+        const listMsg = weeks.map((w, i) => {
+          const label = String(w.label || '').replace(/\n/g, ' ').trim();
+          const range = String(w.range || '').replace(/\n/g, ' ').trim();
+          return `${i + 1}. ${label} (${range})`;
+        }).join('\n');
+
+        const pick = prompt(
+          `${m}. ${d}.(월)과 일치하는 월간 주차를 자동으로 못 찾았어.\n불러올 주차 번호를 입력해줘:\n\n${listMsg}`
+        );
+        if (!pick) return;
+        const pickIdx = parseInt(pick, 10) - 1;
+        if (isNaN(pickIdx) || !weeks[pickIdx]) {
+          alert('올바른 번호를 입력해줘.');
+          return;
+        }
+        targetWeek = weeks[pickIdx];
+      }
+
+      // 매칭된 세부 구분 항목들 모으기 (말머리 없음)
+      const collected = [];
+      map.subs.forEach(subId => {
+        const tasks = mData?.entries?.[map.group]?.[targetWeek.id]?.[subId]?.tasks || [];
+        tasks.forEach(t => {
+          if (!t.title && !t.detail) return;
+          collected.push({
+            uid: getUid(),
+            done: false,
+            title: t.title || '',
+            detail: t.detail || ''
+          });
+        });
+      });
+
+      if (!collected.length) {
+        const label = String(targetWeek.label || '').replace(/\n/g, ' ').trim();
+        alert(`월간 [${label}]에 등록된 해당 부서 업무 항목이 없어.`);
+        return;
+      }
+
+      const label = String(targetWeek.label || '').replace(/\n/g, ' ').trim();
+      if (!confirm(`월간 [${label}]에서 ${collected.length}건의 업무를 [금주 계획업무] 아래에 추가할까?`)) return;
+
+      dept.curr.push(...collected);
+      renderDeptContent();
+      scheduleSave();
     }
 
     function changeWeek(days) {
